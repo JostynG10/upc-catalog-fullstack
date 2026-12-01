@@ -116,3 +116,20 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
   1. Servicio `api` en `docker-compose.yml` con healthcheck contra `/health` (HU-E2), solo si no complica el arranque local; si no, documentar el healthcheck.
   2. Test e2e opcional con supertest.
   3. Después F6: README final (Supuestos y decisiones, endpoints, ejemplo de login con curl, tests) y prueba en limpio con `docker compose down -v`.
+
+## 2026-12-01 15:30–15:39 · F5 y F6 · Extras, README y prueba en limpio
+- **Hecho:**
+  - **HU-E2:** servicio `api` en `docker-compose.yml` (perfil `app`, `api/Dockerfile` node:22-alpine, entrypoint con migraciones y seed, `binaryTargets` de Prisma para musl) con healthcheck contra `/health`.
+  - `configureApp` (`src/app.setup.ts`) compartido por `main.ts` y los tests.
+  - 7 tests e2e con supertest.
+  - README final (arranque, carga con la política por fila, variables, API y formato de error, front, pruebas, Docker, Supuestos y decisiones, estructura).
+  - `ia/README.md` final y `ia/prompts/02-implementacion.md`.
+- **Verificación:**
+  - `docker compose --profile app up -d --build` → `prueba-upc-api (healthy)`; los logs muestran la migración, la carga 5/17/108/11/1/120 y el arranque, y `/health` responde ok.
+  - `npm run test:e2e` → 7/7; `npm test` → 41/41.
+  - **Prueba en limpio:** `docker compose down -v` (volumen borrado) → `git clone` del repo a una carpeta nueva → pasos del README tal cual: `docker compose up -d` (healthy) → `npm install` (genera Prisma) → `npm run db:migrate` (aplica `init`) → `npm run seed` (resumen exacto) → `npm run start:dev` y `web: npm install && npm run dev`.
+  - Sobre el clon: smoke test de 30 casos OK; e2e 7/7; unitarios 41/41; los 4 CHECK presentes; ids de 1 a 108; CORS desde :3001 OK.
+- **Problemas:** ninguno nuevo. Se limpiaron los datos de prueba (quedan 108 productos).
+- **Commits:** `feat(docker): servicio api opcional con healthcheck…`, `test(api): pruebas e2e…`, `docs: README final…`, `docs(ia): cierre…`
+- **Estado:** todo lo obligatorio (HU-01 a HU-04) y los extras (HU-E1, HU-E2, HU-E3) terminados y verificados.
+- **Siguiente paso exacto:** push final por parte del candidato y envío del enlace del repositorio público antes de las 22:00 SV / 23:00 COL. Opcional para la defensa: repasar `ia/decisiones.md` y la sección "Supuestos y decisiones" del README.

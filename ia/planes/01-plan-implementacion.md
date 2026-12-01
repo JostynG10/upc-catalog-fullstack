@@ -102,20 +102,20 @@
 - [x] HU-03 #4 token persistido · #6 logout
 - [x] HU-04 #1–#3 listado y detalle como manager, sin acciones de escritura
 
-## F5 · Extras (20:15 – 21:00)
+## F5 · Extras (20:15 – 21:00) — ✅ terminada a las 15:35
 
 - [x] HU-E2 `/health` con `SELECT 1` y tiempo límite de 2 s (hecho en F3)
-- [ ] HU-E2: servicio `api` en compose con healthcheck contra `/health`, **solo si** no rompe el arranque local (si no, healthcheck documentado)
-- [x] HU-E1 Jest: 41 tests (carga, `AuthService`, `RolesGuard`, `ProductsService`, DTO de productos). Pendiente: documentar el comando en el README
-- [ ] Opcional: un test e2e con supertest (login → CRUD → 403) si sobra tiempo
+- [x] HU-E2: servicio `api` en compose (perfil `app`, no cambia el arranque por defecto) con healthcheck contra `/health` → healthy
+- [x] HU-E1 Jest: 41 tests unitarios (carga, `AuthService`, `RolesGuard`, `ProductsService`, DTO de productos), documentados en el README
+- [x] 7 tests e2e con supertest (login → CRUD → 403/405/409) con `configureApp` compartido
 - [x] HU-E3 cubierta en F4 (verificada en el navegador)
 
-## F6 · Cierre (21:00 – 22:30)
+## F6 · Cierre (21:00 – 22:30) — ✅ terminada a las 15:40
 
-- [ ] README final: requisitos, levantar BD/API/front, carga, variables, credenciales, ejemplo de login con curl, endpoints, **Supuestos y decisiones** (D1–D14 resumidas)
-- [ ] `ia/` completa: README, prompts, decisiones, bitácora
-- [ ] Prueba en limpio: `docker compose down -v` → levantar todo siguiendo solo el README
-- [ ] **22:30 congelar.** El usuario hace push final antes de las 22:45
+- [x] README final: requisitos, levantar BD/API/front, carga, variables, credenciales, ejemplo de login con curl, endpoints, **Supuestos y decisiones** (D1–D14 resumidas)
+- [x] `ia/` completa: README, prompts, decisiones, bitácora
+- [x] Prueba en limpio: `docker compose down -v` → levantar todo siguiendo solo el README
+- [x] Código terminado a las 15:40, muy antes del congelamiento de las 22:30. El usuario hace el push final
 
 ## Plan de recorte (si hay atraso)
 

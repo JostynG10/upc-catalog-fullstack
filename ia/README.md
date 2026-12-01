@@ -4,24 +4,42 @@
 
 | Herramienta | Modelo | Uso |
 |---|---|---|
-| Claude en claude.ai | Claude Opus 5.5 | Análisis previo del enunciado y del CSV, detección de trampas en las historias de usuario y decisiones D1–D14 ([`planes/00-analisis-inicial.md`](planes/00-analisis-inicial.md)). |
-| Claude Code (CLI, agente en el repositorio) | Claude Opus 5.5 | Plan de implementación, scaffolding, código de la API y del front, verificación (build, migraciones, curl) y commits. |
+| Claude en claude.ai | Claude Opus 5.5 | Análisis previo del enunciado y de las 120 filas del CSV, detección de las trampas de las historias de usuario y decisiones D1–D14 ([`planes/00-analisis-inicial.md`](planes/00-analisis-inicial.md)). |
+| Claude Code (CLI, agente en el repositorio) | Claude Opus 5.5 | Plan de implementación, código de la API y del front, pruebas, verificación (build, migraciones, curl, navegador) y commits. |
 
 ## Metodología
 
-1. **Análisis antes del código.** En una sesión aparte se leyó el PDF y se analizaron las 120 filas del CSV. Resultado: un documento de decisiones que se convirtió en la fuente de verdad.
-2. **Plan por fases** ([`planes/01-plan-implementacion.md`](planes/01-plan-implementacion.md)), con checkboxes, hora objetivo y criterios de aceptación por HU. La IA lo propuso y el candidato lo aprobó antes de empezar.
-3. **Implementación por fases** con commits pequeños (Conventional Commits en español). La IA hace el commit y el humano revisa y hace push.
-4. **Revisión humana** en cada fase. Toda corrección o rechazo queda en [`decisiones.md`](decisiones.md) (aceptado, modificado o descartado, y por qué).
-5. **Verificación explícita:** ninguna funcionalidad se da por terminada sin ejecutarla (build, seed, curl) y registrar el resultado en [`bitacora.md`](bitacora.md).
-6. **Continuidad entre IAs:** `AGENTS.md` (y `CLAUDE.md` → `@AGENTS.md`) más la bitácora permiten que otra sesión u otra herramienta retome el trabajo sin perder contexto.
+1. **Análisis antes del código.** En una sesión aparte se leyó el PDF y se analizó el CSV fila por fila. Resultado: un documento de decisiones que fue la fuente de verdad de toda la implementación.
+2. **Plan por fases** ([`planes/01-plan-implementacion.md`](planes/01-plan-implementacion.md)), con checkboxes, hora objetivo y criterios de aceptación por HU. La IA lo propuso y el candidato lo aprobó antes de escribir código.
+3. **Implementación por fases** (F0 setup → F1 carga → F2 auth → F3 API → F4 front → F5 extras → F6 cierre) con commits pequeños en Conventional Commits en español. La IA hacía el commit; el candidato revisaba el resultado de cada fase, hacía push y daba paso a la siguiente.
+4. **Revisión humana y decisiones explícitas.** Cuando una decisión era del candidato (p. ej. NestJS 11 + Jest frente a NestJS 12 + Vitest), la IA preguntó con opciones y una recomendación. Todo lo propuesto, aceptado, modificado o descartado está en [`decisiones.md`](decisiones.md) (D1–D14 del análisis, I1–I22 de la implementación).
+5. **Verificación explícita:** nada se dio por terminado sin ejecutarlo. Hubo smoke tests con curl (30 casos), pruebas en Chrome con ambos roles, 41 tests unitarios y 7 e2e, y una prueba final en limpio desde un `git clone` nuevo con la BD recreada. Los resultados están en [`bitacora.md`](bitacora.md).
+6. **Continuidad entre IAs:** `AGENTS.md` (y `CLAUDE.md` → `@AGENTS.md`), la bitácora con el "siguiente paso exacto" y el plan con checkboxes permiten que otra sesión u otra herramienta (Codex, Cursor, Copilot) retome el trabajo sin perder contexto.
+
+## Qué se aceptó, modificó o descartó (resumen)
+
+- **Aceptado:** las 14 decisiones del análisis (D1–D14): corregir lo inseguro de las historias manteniendo la intención de negocio.
+- **Modificado por el contexto:**
+  - El prompt de arranque decía `ia/plans/`; se usó `ia/planes/`, como exige el PDF (I1).
+  - Las versiones `latest` de NestJS, Prisma y `@nestjs/config` se sustituyeron por versiones estables compatibles (I2, I3, I7).
+- **Descartado:**
+  - El scaffold de NestJS 12 con telemetría `@nestjs/observe`; no se ejecutó el registro en el servicio externo que sugería la CLI.
+  - `window.confirm` para eliminar, sustituido por un diálogo propio (I20).
+  - `next/font/google`, porque hacía depender el build de internet (I22).
+- **Detectado durante la verificación y corregido:**
+  - Un id fuera de rango llegaba a la BD y daba 500 → 400 (I16).
+  - La API se colgaba si la BD estaba caída → `/health` con tiempo límite (I17).
+  - Mensajes de validación en el orden incorrecto.
+  - Una advertencia de lint por `window.location.assign`.
 
 ## Contenido de esta carpeta
 
 | Ruta | Qué contiene |
 |---|---|
 | `planes/00-analisis-inicial.md` | Análisis y decisiones D1–D14 |
-| `planes/01-plan-implementacion.md` | Plan por fases con su estado |
-| `prompts/` | Prompts importantes, numerados, con extractos de las respuestas |
-| `bitacora.md` | Registro cronológico del trabajo |
+| `planes/01-plan-implementacion.md` | Plan por fases con su estado final |
+| `prompts/00-chat-analisis.md` | Sesión de análisis en claude.ai |
+| `prompts/01-arranque.md` | Prompt de arranque de la implementación (textual) |
+| `prompts/02-implementacion.md` | Prompts de la sesión de implementación y extractos de las respuestas |
+| `bitacora.md` | Registro cronológico: qué se hizo, cómo se verificó, problemas y siguiente paso |
 | `decisiones.md` | Propuestas de la IA y su resultado (aceptada, modificada o descartada) |
