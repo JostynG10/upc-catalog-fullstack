@@ -196,6 +196,10 @@ curl -s $API/health
 
 > En el paso 15 la respuesta no repite la query string (`"path":"/auth/login"`): la API nunca devuelve ni registra en sus logs valores enviados en la URL.
 
+### Colección de Postman
+
+[`docs/postman_collection.json`](docs/postman_collection.json) contiene las mismas peticiones. Impórtela en Postman (*Import → File*), ejecute primero **"1. Login admin"** (un script guarda el token en `{{token}}`) y después las demás en orden. Las variables de la colección son `baseUrl` (por defecto `http://localhost:3000`), `token`, `managerToken` y `productId`, y se rellenan solas.
+
 ---
 
 ## 3. Carga inicial
@@ -401,6 +405,7 @@ web/                 Next.js (App Router)
   components/        formulario, detalle, diálogo de confirmación, marco protegido
   lib/               cliente HTTP, sesión, tipos
 data/productos.csv   entrada oficial
+docs/                colección de Postman para evaluar la API
 ia/                  uso de IA: planes, prompts, bitácora y decisiones
 AGENTS.md            instrucciones para agentes de IA (CLAUDE.md → @AGENTS.md)
 ```
