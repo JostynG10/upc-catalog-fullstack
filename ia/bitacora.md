@@ -39,3 +39,10 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **Hecho:** el candidato hizo push de F0 y pidió eliminar el aviso de conversión LF → CRLF. Añadí `.gitattributes` con `* text=auto eol=lf` y los binarios (PDF, imágenes) marcados como `binary`. `git add --renormalize .` no modificó ningún archivo (el índice ya estaba en LF) y `git add` ya no muestra el aviso.
 - **Commit:** `chore: forzar finales de línea LF con .gitattributes`
 - **Siguiente paso exacto:** F1 · HU-01, sin cambios respecto a la entrada anterior (instalar Prisma, `schema.prisma`, migración `init` con el `CHECK` del UPC).
+
+## 2026-12-01 12:48–12:51 · F1 · Modelo y migración
+- **Hecho:** dependencias de F1 instaladas (Prisma 6.19.3, @nestjs/config, class-validator, class-transformer, bcrypt, csv-parse, joi, dotenv). `prisma.config.ts` lee el `.env` de la raíz. `schema.prisma` con Category, Subcategory, Product, User (enum Role) y RawProducto (enum LoadStatus). Migración `init` con 4 `CHECK` a mano (formato del UPC, orden de fechas, códigos en mayúsculas). Scripts `postinstall` (prisma generate), `db:migrate`, `db:migrate:dev` y `db:reset`.
+- **Verificación:** `prisma migrate status` → "Database schema is up to date". INSERT de prueba: UPC de 11 dígitos, fechas invertidas y código en minúsculas → rechazados por CHECK; `010433218194` → aceptado. Build y test OK.
+- **Problemas:** `prisma.config.ts` en la raíz de api/ desplazaba la salida a `dist/src/` → se excluye en `tsconfig.build.json`. Vulnerabilidades de npm audit solo en la CLI de Prisma (I3).
+- **Commit:** `feat(db): modelo inicial con migraciones Prisma`
+- **Siguiente paso exacto:** `ConfigModule` global con validación Joi del .env (`envFilePath: '../.env'`) y `PrismaModule`/`PrismaService` global → commit `feat(config): validar variables de entorno`.

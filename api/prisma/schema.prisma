@@ -1,0 +1,99 @@
+// Modelo del catálogo UPC. Decisiones en ia/planes/00-analisis-inicial.md (sección 4).
+// Restricciones que Prisma no modela (CHECK) se añaden a mano en la migración inicial.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  manager
+}
+
+enum LoadStatus {
+  loaded // la fila se cargó al catálogo
+  rejected // la fila no cumple las reglas (ver reject_reason)
+  duplicate // copia exacta de una fila anterior del archivo
+}
+
+/// Categoría: tiene muchas subcategorías. CRUD fuera de alcance (solo lectura).
+model Category {
+  code          String        @id @db.VarChar(20)
+  name          String?       @db.VarChar(100)
+  subcategories Subcategory[]
+
+  @@map("categories")
+}
+
+/// Subcategoría: pertenece a una categoría y tiene muchos productos.
+model Subcategory {
+  code         String    @id @db.VarChar(20)
+  categoryCode String    @map("category_code") @db.VarChar(20)
+  name         String?   @db.VarChar(100)
+  category     Category  @relation(fields: [categoryCode], references: [code], onDelete: Restrict)
+  products     Product[]
+
+  @@index([categoryCode])
+  @@map("subcategories")
+}
+
+/// Producto: pertenece a una sola subcategoría; la categoría se deriva de ella.
+model Product {
+  id              Int           @id @default(autoincrement())
+  /// D1: texto de 12 dígitos (no numérico) para conservar ceros a la izquierda. CHECK en la migración.
+  upcCode         String        @unique @map("upc_code") @db.Char(12)
+  upcDescription  String?       @map("upc_description")
+  subcategoryCode String        @map("subcategory_code") @db.VarChar(20)
+  dateAdded       DateTime      @map("date_added") @db.Timestamptz(0)
+  updatedDate     DateTime      @map("updated_date") @db.Timestamptz(0)
+  addedBy         String        @map("added_by") @db.VarChar(255)
+  modifiedBy      String        @map("modified_by") @db.VarChar(255)
+  /// Id de la fila de origen en el CSV. No es la PK porque el CSV tiene Ids repetidos.
+  sourceId        Int?          @map("source_id")
+  subcategory     Subcategory   @relation(fields: [subcategoryCode], references: [code], onDelete: Restrict)
+  rawRows         RawProducto[]
+
+  @@index([subcategoryCode])
+  @@map("products")
+}
+
+/// D2: la contraseña se guarda con hash bcrypt; soporte la resetea, no la lee.
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         Role
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
+
+  @@map("users")
+}
+
+/// Copia literal de cada fila del CSV (HU-01 #3: no se pierde ningún registro),
+/// con el resultado de la carga. Todo es texto, tal como viene en el archivo.
+model RawProducto {
+  lineNumber      Int        @id @map("line_number")
+  rawLine         String     @map("raw_line")
+  sourceId        String?    @map("source_id")
+  upcDescription  String?    @map("upc_description")
+  upcCode         String?    @map("upc_code")
+  categoryCode    String?    @map("category_code")
+  subCategoryCode String?    @map("sub_category_code")
+  dateAdded       String?    @map("date_added")
+  updatedDate     String?    @map("updated_date")
+  addedBy         String?    @map("added_by")
+  modifiedBy      String?    @map("modified_by")
+  loadStatus      LoadStatus @map("load_status")
+  rejectReason    String?    @map("reject_reason")
+  /// Producto del catálogo que originó esta fila (null si se rechazó o si el producto se eliminó después).
+  productId       Int?       @map("product_id")
+  product         Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+  processedAt     DateTime   @updatedAt @map("processed_at") @db.Timestamptz(0)
+
+  @@index([loadStatus])
+  @@map("raw_productos")
+}

@@ -47,3 +47,7 @@ ia/       documentación de uso de IA (obligatoria): README, planes/, prompts/, 
 ## Verificación
 No des nada por hecho: ejecuta build, migraciones, seed y curl a los endpoints, y registra el resultado.
 Resumen esperado del seed: `categorías=5, subcategorías=17, productos=108, rechazados=11, duplicados=1, filas_origen=120`.
+
+## Notas técnicas
+- **Prisma 6.19.3** (no 7/8): `api/prisma.config.ts` carga `../.env`. Restricciones `CHECK` escritas a mano en `prisma/migrations/*_init/migration.sql`; si regeneras la migración, consérvalas.
+- En Git Bash usa `MSYS_NO_PATHCONV=1 docker exec ...` para rutas del contenedor.
