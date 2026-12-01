@@ -1,13 +1,36 @@
-import { Logger } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { StripBodyTokenInterceptor } from './common/interceptors/strip-body-token.interceptor';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
+  const config = app.get(ConfigService);
   app.enableShutdownHooks();
 
-  const port = app.get(ConfigService).getOrThrow<number>('API_PORT');
+  // D12 / T6: solo el origen del front. X-Jwt-Secret se permite (y la API lo ignora, D3)
+  // para que el preflight de un cliente que lo envíe no falle.
+  app.enableCors({
+    origin: config
+      .getOrThrow<string>('CORS_ORIGIN')
+      .split(',')
+      .map((origin) => origin.trim()),
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Jwt-Secret'],
+    exposedHeaders: ['Deprecation', 'Link'],
+  });
+
+  app.useGlobalInterceptors(new StripBodyTokenInterceptor());
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
+  const port = config.getOrThrow<number>('API_PORT');
   await app.listen(port);
   Logger.log(`API escuchando en http://localhost:${port}`, 'Bootstrap');
 }
