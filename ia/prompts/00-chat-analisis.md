@@ -1,11 +1,12 @@
 # 00 — Chat de análisis previo (claude.ai)
 
 - **Herramienta:** Claude (modelo Claude Opus 5.5) en claude.ai, con acceso de lectura a la carpeta del paquete de la prueba.
-- **Fecha:** 2026-12-01, de 11:19 a 11:50 hora Colombia.
+- **Fecha:** 2026-12-01, de 11:19 a 11:50 hora Colombia (análisis); la misma sesión se usó después, hasta las 16:30, para consultas puntuales y revisiones del repo de solo lectura.
 - **Objetivo:** analizar el enunciado y los datos **antes** de escribir código, detectar las trampas y preparar el arranque de la sesión de implementación.
 - **Resultado:** `ia/planes/00-analisis-inicial.md` y el prompt de arranque `ia/prompts/01-arranque.md`.
 
 > Los prompts del candidato están **textuales**. Las respuestas de la IA aparecen como **extractos resumidos**.
+> Se omiten algunos mensajes de logística que no tienen decisiones relevantes.
 
 ---
 
@@ -115,10 +116,107 @@ La IA generó este mismo archivo como transcripción de la sesión.
 
 ---
 
+## Prompt 4 — Cierre del análisis
+
+> Listo, entonces esta sesión ya finaliza. Falta que yo complete la sesión de "Qué acepté, modifiqué o descarté" y ejecute `PROMPT_INICIAL.md` para que se genere el `01-arranque.md` y ya la misma IA va a ir almacenando los promps para cumplir con el requerimiento de la prueba?
+
+**IA (extracto):** confirmó el flujo y señaló tres cosas:
+- Copiar los archivos al repo antes de ejecutar el prompt.
+- Reemplazar el marcador del ORM y pegar solo la parte debajo de la línea.
+- No confiar en que el agente guarde los prompts por su cuenta: recordárselo en las instrucciones importantes y revisar la bitácora al cerrar cada fase.
+
+---
+
+## Prompt 5 — Elección del ORM
+
+> Y que me recomiendas mas? prisma o typeorm?
+
+**IA (extracto):** recomendó **Prisma**, salvo que yo dominara más TypeORM, por estas razones:
+- `upsert` nativo para una carga idempotente.
+- `prisma db seed` como comando documentado.
+- Migraciones rápidas y tipos generados.
+
+Contras señalados: el `CHECK` del UPC hay que escribirlo a mano en la migración, el error `P2002` hay que traducirlo a 409 y el cambio de configuración de Prisma 7 puede dar problemas (fijar Prisma 6 si los da).
+
+**Decisión:** Prisma. Durante la implementación se fijó la versión 6.19.3 (decisión I3).
+
+---
+
+## Prompt 6 — Alertas de GitGuardian
+
+> Listo, mientras trabajamos, GitGuardian me notifico esto en el repo
+
+(Capturas de dos alertas: "Generic High Entropy Secret" en `auth.service.spec.ts` y "Generic Password" en `load.service.ts`.)
+
+**IA (extracto):** las clasificó como **falsos positivos**: un secreto ficticio de un test y credenciales públicas exigidas por el enunciado y guardadas con bcrypt. Recomendó marcarlas en GitGuardian como *test credential* y **no reescribir el historial**. Como opcional, generar el secreto del test al vuelo y documentarlo.
+
+---
+
+## Prompt 7 — Prompt para documentar las alertas
+
+> Dejémoslo documento pero entonces dame el prompt para que la sesión de Claude lo haga
+
+**IA:** generó un prompt para la sesión de implementación: secreto aleatorio en el test, una fila en `decisiones.md`, una línea en el README, bitácora y commits.
+
+---
+
+## Prompt 8 — Tercera alerta
+
+> Modificalo porque hay una tercer alerta. Seguro que lo mejor es documentar no mas?
+
+(Captura: "Generic Password" `'mala'` en `api/test/app.e2e-spec.ts`.)
+
+**IA (extracto):** confirmó que bastaba con documentar, porque no había nada real que rotar ni proteger. Pero amplió el prompt con un refactor para evitar alertas futuras: centralizar las credenciales del seed y generar al vuelo las contraseñas y secretos de todos los tests.
+
+---
+
+## Prompt 9 — Cuestionamiento del refactor
+
+> Y si es necesario hacer todo eso para "credenciales" que esta en los archivos de pruebas unitarias?
+
+**IA (extracto):** reconoció que **no era necesario**. Las contraseñas incorrectas y los secretos ficticios en los tests son práctica normal y hacen el test más legible, y generarlos al vuelo solo serviría para callar al escáner. Entregó un prompt reducido: solo documentación (decisiones, README y bitácora) y marcar las alertas en GitGuardian. → Ver `03-gitguardian.md`.
+
+---
+
+## Prompt 10 — Revisión final del repositorio (solo lectura)
+
+> Listo. Ya la sesion de claude termino con todo, revisa y no modifiques nada, solo dame tu opinion
+
+**IA (extracto):** revisó el historial (30 commits), la API, el front, el README y `ia/`.
+
+Valoró:
+- Lo obligatorio y los extras completos a las 16:04.
+- Detalles senior: HS256 forzado, hash de relleno contra *timing*, traducción de errores de Prisma, `useSyncExternalStore` para la sesión.
+- La tabla de decisiones del README.
+
+Mejoras señaladas:
+1. Esta sección de aceptado, modificado y descartado era demasiado genérica.
+2. Riesgo funcional: un evaluador que siga el PDF y envíe el token en el body recibiría 401. Propuso aceptarlo como respaldo *deprecated*, por coherencia con D5.
+3. Preparar el argumento de D8 (semántica HTTP: un GET debe ser seguro e idempotente, RFC 9110).
+4. `JWT_SECRET` por defecto y flags experimentales en `next.config.ts`.
+5. Estudiar el código y practicar cambios en vivo sin IA antes de la defensa.
+
+---
+
 ## Qué acepté, modifiqué o descarté de esta sesión
 
-> Completar a mano.
+### Aceptado
+- **El análisis previo antes de escribir código.** Separé la sesión de análisis (claude.ai) de la de implementación (Claude Code) para planificar con calma y llegar a la implementación con las decisiones ya tomadas.
+- **Las decisiones D1–D14.** Las revisé una por una contra el PDF. Coincido en que el PO, por su perfil no técnico, pidió prácticas inseguras, y que mi responsabilidad es entregar lo que el negocio necesita con buenas prácticas y documentando cada desviación.
+- **La política de carga del CSV.** La tabla staging `raw_productos` cumple "no perder ningún registro" sin meter datos inválidos al catálogo. Los conteos esperados (108 / 11 / 1, 5 categorías y 17 subcategorías) los usé como criterio de verificación.
+- **La estructura de continuidad entre IAs:** `AGENTS.md`, la bitácora con el "siguiente paso exacto", el plan con checkboxes y el registro de decisiones.
+- **Prisma como ORM**, con la condición de fijar la versión 6 si la 7 complicaba la integración (y así ocurrió).
 
-- Aceptado: Aceptada la explicación, recomendaciones, detalles y estructuración que me recomendó la IA.
-- Modificado: Sin modificaciones a lo sugerido.
-- Descartado: Sin descartes a lo sugerido.
+### Modificado
+- **Login (D5).** La IA propuso dos caminos: (a) solo hacerlo bien, o (b) hacerlo bien y mantener el contrato del PDF. Al inicio elegí la **opción B** (mantener el GET como deprecated); después la cambié por la **A**: solo POST, y el GET responde 405, porque las credenciales nunca deben viajar en la URL. Prioricé los estándares de seguridad sobre la compatibilidad con un contrato que tenía un error del PO.
+- **Plazo.** El correo decía "1 de noviembre". Confirmé con la IA que era un error (el PDF es del 26 de noviembre) y planifiqué con el límite real: 23:00 hora Colombia.
+- **Alertas de GitGuardian.** Las resolví solo con documentación, no con cambios de código (ver "Descartado").
+
+### Descartado
+- **Refactor por las alertas de GitGuardian.** La IA propuso centralizar las credenciales del seed en un módulo y generar en tiempo de ejecución las contraseñas y secretos de los tests. Lo cuestioné: eran valores de prueba (una contraseña incorrecta a propósito, un secreto ficticio y las credenciales públicas del enunciado). La IA reconoció que era excesivo. Me quedé con clasificarlas como falsos positivos y documentarlas, porque el tiempo valía más en otras cosas.
+- **Reescribir el historial de git para borrar esos valores.** No había secretos reales que proteger y habría destruido el historial incremental que se evalúa.
+- **Una rama con la implementación literal del PDF.** Lo consideré para que el evaluador pudiera comparar, pero lo descarté. El correo aclara que las historias las escribió un PO no técnico, así que corregirlas es parte del trabajo. Una rama que implementa prácticas inseguras (contraseñas legibles, token sin expiración, secreto en el front) no aporta valor de negocio. La compatibilidad necesaria ya está en `main`, donde no es insegura.
+
+### Cómo revisé lo que generó la IA
+- Pedí una revisión de solo lectura del repo **dos veces** durante la implementación (al terminar F1 y al terminar todo), usando esta sesión como segunda opinión sobre el trabajo de la sesión de Claude Code.
+- A partir de esas revisiones decidí qué corregir (secreto JWT por defecto, flags experimentales de Next.js) y qué dejar como estaba con su justificación.
