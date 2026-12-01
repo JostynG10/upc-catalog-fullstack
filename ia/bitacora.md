@@ -19,3 +19,9 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **Problemas:** la CLI `latest` generó NestJS 12 (ESM + Vitest + telemetría `@nestjs/observe`) y la instalación de dependencias falló. Se descartó y se regeneró con v11 (decisión I2).
 - **Commit:** `chore(api): crear proyecto NestJS 11`
 - **Siguiente paso:** commit de `web/` (Next.js 16) y levantar Postgres.
+
+## 2026-12-01 12:40–12:50 · F0 · Scaffold del front
+- **Hecho:** `web/` con create-next-app (Next.js 16.4.6, React 19.3, TS, ESLint, App Router, Tailwind 4). Scripts `dev`/`start` en el puerto 3001. `next.config.ts` carga el `.env` de la raíz con `@next/env` (un solo `.env`) y expone `NEXT_PUBLIC_API_URL`. `npm run build` y `npm run lint` OK; `npm run dev` responde 200 en http://localhost:3001.
+- **Notas:** Next 16 trae `web/AGENTS.md`, que pide leer `node_modules/next/dist/docs/` antes de escribir código (la API cambió respecto a versiones anteriores). Se mantiene ese archivo.
+- **Commit:** `chore(web): crear proyecto Next.js en el puerto 3001`
+- **Siguiente paso:** levantar Postgres con docker compose.
