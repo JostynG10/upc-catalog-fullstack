@@ -75,3 +75,23 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **Problemas:** TS1272 (los tipos usados en firmas con decoradores requieren `import type` con isolatedModules); tipo `StringValue` de `ms` para `expiresIn`. El 403 se verificó con tests unitarios; la prueba HTTP queda en F3.
 - **Commits:** `feat(auth): login con JWT HS256 y guards globales…`, `feat(api): CORS restringido, ValidationPipe global…`, `test(auth): pruebas de login, JWT y permisos por rol`
 - **Siguiente paso exacto (F3):** filtro global de excepciones en `src/common/filters/all-exceptions.filter.ts` (`{ statusCode, message, errorId, timestamp, path }`, detalle solo en el log, Prisma P2002 → 409 y P2025 → 404) + `stopAtFirstError` en la ValidationPipe. Después `CategoriesModule` y `ProductsModule`.
+
+## 2026-12-01 14:17–14:26 · F3 · API de productos y categorías (HU-02 / HU-04)
+- **Hecho:**
+  - `AllExceptionsFilter` (D9) y `createValidationPipe` (un mensaje por campo y `errors` por campo).
+  - `CategoriesModule`.
+  - `ProductsModule` (DTOs con trim y mayúsculas, `ParseIdPipe`, mapper con fechas `YYYY-MM-DDTHH:mm:ssZ`, auditoría del servidor, 409 por la UNIQUE, 405 en `GET /:id/delete`).
+  - `/health` (HU-E2) y `POST /load` con flag.
+  - Tests de productos (41 en total).
+- **Verificación:**
+  - Smoke test con curl (script `smoke-products.sh` en el scratchpad de la sesión), 30 casos.
+  - Consultas y errores de entrada: 401 sin token; admin y manager listan 108 productos; 404 para un id inexistente; 400 para `abc`, `0`, `1.5` y `99999999999`; 400 por campo para obligatorios, subcategoría de otra categoría, categoría inexistente, UPC numérico o de 11 dígitos y campo desconocido.
+  - Escritura: 201 creando con auditoría falsa (se ignora) y `token` en el body; 409 por UPC duplicado (al crear y en PATCH); 403 del manager en POST, PATCH y DELETE; PUT 200 y PUT incompleto 400; PATCH parcial 200 y PATCH de categoría incoherente 400; 405 con `Allow: DELETE`; DELETE 204 y luego 404.
+  - Con la BD detenida: `/products` responde 500 con un mensaje genérico y `errorId`, y el stack de Prisma solo aparece en el log con el mismo id; `/health` responde 503.
+- **Problemas:**
+  - El contenedor de Postgres apareció detenido (Exited 0, por fuera de la sesión) y la API se colgó al arrancar → se reinició con `docker compose up -d`; los datos persistieron en el volumen.
+  - Para evitar procesos colgados, la API se arranca con un script con tiempo límite.
+  - La ValidationPipe global convierte `:id` a número antes del pipe del parámetro (el mensaje mostraba NaN) → corregido.
+  - Los ids de productos empiezan en 4 porque los INSERT de prueba de los CHECK consumieron la secuencia; no afecta.
+- **Commits:** `feat(api): filtro global…`, `feat(categories)…`, `feat(products)…`, `test(products)…`, `feat(health)…`, `feat(load): POST /load opcional…`
+- **Siguiente paso exacto (F4 · Front):** leer `web/node_modules/next/dist/docs/` (Next 16: App Router, client components, `cacheComponents`). Después crear `web/lib/api.ts` (cliente centralizado: `NEXT_PUBLIC_API_URL`, Bearer desde localStorage, 401 → limpiar la sesión y redirigir a `/login`, 403 → error tipado, `errors` por campo), `web/lib/auth.tsx` (contexto de sesión que decodifica el JWT para el rol) y la pantalla `/login`.

@@ -67,21 +67,22 @@
 - [x] #3 Sin token o con token inválido → 401
 - [x] #5 Manager escribe → 403 (probado con tests unitarios de RolesGuard; la prueba HTTP queda en F3, cuando existan las rutas de productos)
 
-## F3 · HU-02/HU-04 API (15:45 – 17:15)
+## F3 · HU-02/HU-04 API (15:45 – 17:15) — ✅ terminada a las 14:25
 
-- [ ] Filtro global de excepciones con `errorId` + log (D9); mapeo de errores Prisma (P2002 → 409, P2025 → 404)
-- [x] `ValidationPipe` global (whitelist, forbidNonWhitelisted, transform), hecho en F2. Pendiente: un solo mensaje por campo (`stopAtFirstError`)
-- [ ] `CategoriesModule`: `GET /categories`, `GET /categories/:code/subcategories`
-- [ ] `ProductsModule`: listado (con categoría y subcategoría), detalle, crear, PUT/PATCH, DELETE, 405 en `GET /:id/delete`
-- [ ] DTOs: `upcCode` (12 dígitos, `trim`), `categoryCode` y `subCategoryCode` obligatorios en mayúsculas, `upcDescription` opcional; se valida que la subcategoría pertenezca a la categoría (400)
-- [ ] La auditoría la fija el servidor (D11); se ignoran los campos de auditoría que envíe el cliente
-- [ ] Respuesta con fechas `YYYY-MM-DDTHH:mm:ssZ`
-- [ ] `/health` (HU-E2) si cabe aquí sin coste (10 min)
-- [ ] Verificación con curl de cada código: 200/201/204, 400, 401, 403, 404, 405, 409
+- [x] Filtro global de excepciones con `errorId` + log (D9); mapeo de errores Prisma (P2002 → 409, P2025 → 404)
+- [x] `ValidationPipe` global (whitelist, forbidNonWhitelisted, transform), hecho en F2; en F3, un mensaje por campo (`stopAtFirstError`) y `errors: { campo: mensaje }`
+- [x] `CategoriesModule`: `GET /categories`, `GET /categories/:code/subcategories`
+- [x] `ProductsModule`: listado (con categoría y subcategoría), detalle, crear, PUT/PATCH, DELETE, 405 en `GET /:id/delete`
+- [x] DTOs: `upcCode` (12 dígitos, `trim`), `categoryCode` y `subCategoryCode` obligatorios en mayúsculas, `upcDescription` opcional; se valida que la subcategoría pertenezca a la categoría (400)
+- [x] La auditoría la fija el servidor (D11); se ignoran los campos de auditoría que envíe el cliente
+- [x] Respuesta con fechas `YYYY-MM-DDTHH:mm:ssZ`
+- [x] `/health` (HU-E2) si cabe aquí sin coste (10 min)
+- [x] Verificación con curl de cada código: 200/201/204, 400, 401, 403, 404, 405, 409 y 500 (BD detenida)
+- [x] Extra: `POST /load` detrás de `ENABLE_LOAD_ENDPOINT` (D14)
 
 **Criterios HU-02 (API) / HU-04 (API)**
-- [ ] HU-02 #2 detalle · #3 404 · #4 400 por campo · #5 409 · #10 500 con `errorId` (sin detalle técnico)
-- [ ] HU-04 #4 manager → 403 en POST/PUT/PATCH/DELETE
+- [x] HU-02 #2 detalle · #3 404 · #4 400 por campo · #5 409 · #10 500 con `errorId` (sin detalle técnico)
+- [x] HU-04 #4 manager → 403 en POST/PUT/PATCH/DELETE
 
 ## F4 · Front (17:15 – 20:15)
 
@@ -102,8 +103,10 @@
 
 ## F5 · Extras (20:15 – 21:00)
 
-- [ ] HU-E2 `/health` con `SELECT 1` (si no se hizo en F3); servicio `api` en compose con healthcheck **solo si** no rompe el arranque local (si no, healthcheck documentado)
-- [ ] HU-E1 Jest (ya hay 20 tests de la carga: validador de filas y plan contra el CSV real): `ProductsService` (campos obligatorios, subcategoría de otra categoría, UPC duplicado → 409), `AuthService` (login OK/KO), `RolesGuard` (manager → 403); validador de filas del CSV
+- [x] HU-E2 `/health` con `SELECT 1` y tiempo límite de 2 s (hecho en F3)
+- [ ] HU-E2: servicio `api` en compose con healthcheck contra `/health`, **solo si** no rompe el arranque local (si no, healthcheck documentado)
+- [x] HU-E1 Jest: 41 tests (carga, `AuthService`, `RolesGuard`, `ProductsService`, DTO de productos). Pendiente: documentar el comando en el README
+- [ ] Opcional: un test e2e con supertest (login → CRUD → 403) si sobra tiempo
 - [ ] HU-E3 ya cubierta en F4
 
 ## F6 · Cierre (21:00 – 22:30)

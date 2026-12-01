@@ -24,7 +24,7 @@ cd web && npm install && npm run dev          # http://localhost:3001
 
 ## Estructura
 ```
-api/      NestJS: módulos auth, users, categories, products, load, health, prisma, common
+api/      NestJS: módulos auth, users, categories, products, load (CSV + seed), health, prisma, common (filtro, pipes, interceptor, utils)
 web/      Next.js: app/ (login, products), lib/api.ts (cliente HTTP centralizado)
 data/     productos.csv (entrada oficial, no modificar)
 ia/       documentación de uso de IA (obligatoria): README, planes/, prompts/, bitacora, decisiones
@@ -51,3 +51,6 @@ Resumen esperado del seed: `categorías=5, subcategorías=17, productos=108, rec
 ## Notas técnicas
 - **Prisma 6.19.3** (no 7/8): `api/prisma.config.ts` carga `../.env`. Restricciones `CHECK` escritas a mano en `prisma/migrations/*_init/migration.sql`; si regeneras la migración, consérvalas.
 - En Git Bash usa `MSYS_NO_PATHCONV=1 docker exec ...` para rutas del contenedor.
+- Si la API se queda colgada al arrancar, revisa que el contenedor de la BD esté arriba (`docker compose ps`).
+- Contrato de error: `{ statusCode, error, message, errors?, errorId, timestamp, path }`; `errors` es `{ campo: mensaje }` en los 400 de validación y en el 409 de UPC.
+- Tests: `cd api && npm test` (Jest).
