@@ -117,6 +117,23 @@ describe('API (e2e)', () => {
     }
   });
 
+  it('GET /products/:id/delete valida el id antes de repetirlo (B-14)', async () => {
+    const server = app.getHttpServer();
+    const auth = `Bearer ${adminToken}`;
+    await request(server)
+      .get('/products/%3Cscript%3E/delete')
+      .set('Authorization', auth)
+      .expect(400)
+      .expect((res) => {
+        expect(JSON.stringify(res.body)).not.toContain('<script>');
+      });
+    await request(server)
+      .get('/products/24/delete')
+      .set('Authorization', auth)
+      .expect(405)
+      .expect('Allow', 'DELETE');
+  });
+
   it('GET /products sin token → 401', () =>
     request(app.getHttpServer()).get('/products').expect(401));
 

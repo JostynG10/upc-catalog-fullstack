@@ -6,7 +6,6 @@ import {
   HttpCode,
   HttpException,
   HttpStatus,
-  Param,
   Patch,
   Post,
   Put,
@@ -85,10 +84,11 @@ export class ProductsController {
   /**
    * D8 / T7: el enunciado pedía eliminar con GET. Un GET no debe tener efectos (prefetch,
    * crawlers o CSRF podrían borrar datos), así que se responde 405 indicando la alternativa.
+   * El id se valida antes de repetirlo en el mensaje (B-14): nunca se devuelve la entrada cruda.
    */
   @Get(':id/delete')
   rejectDeleteViaGet(
-    @Param('id') id: string,
+    @RawParam('id', ParseIdPipe) id: number,
     @Res({ passthrough: true }) res: Response,
   ): never {
     res.setHeader('Allow', 'DELETE');
