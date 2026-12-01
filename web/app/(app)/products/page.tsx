@@ -88,14 +88,15 @@ export default function ProductsPage() {
               : "Catálogo de productos UPC"}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        {/* F-05: en pantallas angostas la búsqueda ocupa el ancho y el botón pasa debajo. */}
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Buscar por UPC, descripción o código…"
             aria-label="Buscar productos"
-            className="w-72 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:w-72"
           />
           {/* HU-04 #3: el manager no ve la opción de crear. */}
           {isAdmin && (
