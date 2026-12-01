@@ -5,6 +5,8 @@ Aplicación full-stack para administrar un catálogo de productos identificados 
 
 Enunciado: [`PruebaTecnica_Productos_UPC.pdf`](PruebaTecnica_Productos_UPC.pdf) · Uso de IA: [`ia/`](ia/README.md)
 
+> **¿Va a evaluar la API?** Lea primero la [sección 2: Cómo probar la API (diferencias con el PDF)](#2-cómo-probar-la-api-diferencias-con-el-pdf). Por seguridad, algunos endpoints difieren del enunciado.
+
 | Capa | Tecnología | Puerto |
 |---|---|---|
 | Base de datos | PostgreSQL 16 (`docker-compose.yml` entregado, extendido) | 5432 |
@@ -51,22 +53,152 @@ Abre **http://localhost:3001** e inicia sesión con alguno de los usuarios de pr
 ### Ejemplo de login
 
 ```bash
-# Login recomendado (credenciales en el body)
+# Login: credenciales en el body JSON
 curl -X POST http://localhost:3000/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin@prueba.local","password":"Admin123!"}'
 # → {"accessToken":"eyJhbGciOiJIUzI1NiIs..."}
 
-# Usar el token
+# Usar el token (siempre en el header Authorization, también en POST/PUT/DELETE)
 curl http://localhost:3000/products -H "Authorization: Bearer <accessToken>"
-
-# Contrato original del enunciado: se mantiene, pero está deprecated (ver Supuestos y decisiones)
-curl "http://localhost:3000/auth/login?username=admin@prueba.local&password=Admin123!"
 ```
+
+`POST /auth/login` es la **única** forma de iniciar sesión: el `GET /auth/login?username=&password=` del enunciado responde 405 (ver sección 2).
 
 ---
 
-## 2. Carga inicial
+## 2. Cómo probar la API (diferencias con el PDF)
+
+> **Para el evaluador:** la API sigue estándares de seguridad (OWASP, RFC 6750 para tokens Bearer, semántica HTTP) y por eso **difiere del enunciado en algunos puntos**. Las historias las redactó un PO no técnico: se entrega lo que el negocio necesita, sin mantener compatibilidad con los puntos inseguros. **Pruebe con esta guía, no con los ejemplos del PDF.** Cada diferencia está justificada en la sección 9 y en [`ia/decisiones.md`](ia/decisiones.md).
+
+| El PDF indica | Cómo se hace en esta API | Por qué |
+|---|---|---|
+| Login con `GET /auth/login?username=&password=` | **Solo `POST /auth/login`** con body JSON `{ "username", "password" }`. El `GET` responde **405** con `Allow: POST` | Las credenciales en la URL quedan en logs, historial y proxies (D5) |
+| Enviar `X-Jwt-Secret` en cada petición | **No hace falta**: si se envía, se ignora. El secreto vive solo en la API | Con el secreto en el front, cualquiera podría firmar un token de admin (D3) |
+| Token en el body (campo `token`) en POST/PUT/DELETE | **Siempre `Authorization: Bearer <token>`**, también en POST, PUT, PATCH y DELETE. El campo `token` del body se descarta y **no autentica** (401 si solo viene ahí) | Estándar RFC 6750, una sola vía de autenticación y sin tokens en los logs de los bodies (D7) |
+| Eliminar con `GET /products/:id/delete` | **`DELETE /products/:id`**. El `GET` responde **405** con `Allow: DELETE` | Un GET con efectos se dispara con prefetch, crawlers o CSRF (D8) |
+| El front envía `DateAdded`, `AddedBy`, `UpdatedDate`, `ModifiedBy` | **Los asigna el servidor** (reloj UTC + usuario del token). Si se envían, se ignoran | El cliente podría falsificar la auditoría (D11) |
+| El token no expira | **Expira** a las 8 h (`JWT_EXPIRES_IN`); después la API responde 401 | Un token robado no debe valer para siempre (D4) |
+| La contraseña debe poder leerse desde la BD | **Hash bcrypt**: soporte la resetea, no la lee | Guardar contraseñas legibles es un fallo grave (D2) |
+| Los errores devuelven el mensaje técnico completo | **Mensaje claro + `errorId`**; el detalle técnico va solo al log de la API con ese `errorId` | No exponer el stack, el SQL ni el esquema (D9) |
+
+### Secuencia de prueba con curl
+
+Con la BD, las migraciones, la carga y la API en marcha (sección 1). Los comandos son para **bash** (Linux, macOS o Git Bash en Windows) y no requieren `jq`. Las salidas son **reales**, obtenidas al ejecutar esta misma secuencia (resumidas; `errorId` y `timestamp` cambian en cada ejecución).
+
+```bash
+API=http://localhost:3000
+J="Content-Type: application/json"
+
+# 1. Login como admin → guarda el token
+TOKEN=$(curl -s -X POST $API/auth/login -H "$J" \
+  -d '{"username":"admin@prueba.local","password":"Admin123!"}' \
+  | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+echo "${TOKEN:0:20}…"
+# → eyJhbGciOiJIUzI1NiIs…
+
+# 2. Listar (108 productos tras la carga)
+curl -s $API/products -H "Authorization: Bearer $TOKEN"
+# → [{"id":1,"upcCode":"795106933306","upcDescription":"Bebida Energizante Sin Azúcar 473ml Pack 6",
+#     "categoryCode":"BEB","subCategoryCode":"BEB-ENE","dateAdded":"2025-11-26T17:03:38Z", …}, …]
+
+# 3. Ver el detalle
+curl -s $API/products/24 -H "Authorization: Bearer $TOKEN"
+# → {"id":24,"upcCode":"769890063778","upcDescription":"Bebida Hidratante Limón 600ml","categoryCode":"BEB",
+#    "subCategoryCode":"BEB-ENE","dateAdded":"2025-12-20T12:37:22Z","updatedDate":"2026-01-10T17:19:22Z",
+#    "addedBy":"acastro","modifiedBy":"kmartinez","sourceId":23}
+
+# 4. Crear sin los campos obligatorios → 400 (indica cada campo)
+curl -s -X POST $API/products -H "Authorization: Bearer $TOKEN" -H "$J" \
+  -d '{"upcDescription":"Sin códigos"}'
+# → {"statusCode":400,"error":"Bad Request","message":["upcCode es obligatorio","categoryCode es obligatorio",
+#    "subCategoryCode es obligatorio"],"errors":{"upcCode":"upcCode es obligatorio", …},"errorId":"…","path":"/products"}
+
+# 5. Crear con una subcategoría de otra categoría → 400
+curl -s -X POST $API/products -H "Authorization: Bearer $TOKEN" -H "$J" \
+  -d '{"upcCode":"999999999990","categoryCode":"BEB","subCategoryCode":"LAC-LEC"}'
+# → {"statusCode":400,"error":"Bad Request","message":["La subcategoría LAC-LEC no pertenece a la categoría BEB"],
+#    "errors":{"subCategoryCode":"La subcategoría LAC-LEC no pertenece a la categoría BEB"},"errorId":"…"}
+
+# 6. Crear (válido) → 201; la auditoría la asigna el servidor. Guarda el id
+ID=$(curl -s -X POST $API/products -H "Authorization: Bearer $TOKEN" -H "$J" \
+  -d '{"upcCode":"999999999990","upcDescription":"Producto de prueba","categoryCode":"LAC","subCategoryCode":"LAC-LEC"}' \
+  | tee /dev/stderr | sed -E 's/.*"id":([0-9]+).*/\1/')
+# → {"id":122,"upcCode":"999999999990","upcDescription":"Producto de prueba","categoryCode":"LAC",
+#    "subCategoryCode":"LAC-LEC","dateAdded":"2026-12-01T22:53:05Z","updatedDate":"2026-12-01T22:53:05Z",
+#    "addedBy":"admin@prueba.local","modifiedBy":"admin@prueba.local","sourceId":null}
+
+# 7. Crear con un UPC que ya existe → 409
+curl -s -X POST $API/products -H "Authorization: Bearer $TOKEN" -H "$J" \
+  -d '{"upcCode":"999999999990","categoryCode":"LAC","subCategoryCode":"LAC-LEC"}'
+# → {"statusCode":409,"error":"Conflict","message":"El UpcCode 999999999990 ya existe en el catálogo",
+#    "errors":{"upcCode":"El UpcCode 999999999990 ya existe en el catálogo"},"errorId":"…"}
+
+# 8. Editar con PUT (reemplazo completo: todos los obligatorios)
+curl -s -X PUT $API/products/$ID -H "Authorization: Bearer $TOKEN" -H "$J" \
+  -d '{"upcCode":"999999999990","upcDescription":"Editado con PUT","categoryCode":"LAC","subCategoryCode":"LAC-QUE"}'
+# → {"id":122,…,"upcDescription":"Editado con PUT","subCategoryCode":"LAC-QUE",…,"modifiedBy":"admin@prueba.local"}
+
+# 9. Editar con PATCH (parcial)
+curl -s -X PATCH $API/products/$ID -H "Authorization: Bearer $TOKEN" -H "$J" \
+  -d '{"upcDescription":"Editado con PATCH"}'
+# → {"id":122,…,"upcDescription":"Editado con PATCH","subCategoryCode":"LAC-QUE",…}
+
+# 10. Eliminar con DELETE → 204
+curl -s -o /dev/null -w "%{http_code}\n" -X DELETE $API/products/$ID -H "Authorization: Bearer $TOKEN"
+# → 204
+
+# 11. Id inexistente → 404
+curl -s $API/products/$ID -H "Authorization: Bearer $TOKEN"
+# → {"statusCode":404,"error":"Not Found","message":"El producto con id 122 no existe","errorId":"…"}
+
+# 12. Manager: consulta sí; crear, editar o eliminar → 403
+MANAGER=$(curl -s -X POST $API/auth/login -H "$J" \
+  -d '{"username":"manager@prueba.local","password":"Manager123!"}' \
+  | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+curl -s -o /dev/null -w "GET    %{http_code}\n" $API/products -H "Authorization: Bearer $MANAGER"
+curl -s -o /dev/null -w "POST   %{http_code}\n" -X POST $API/products -H "Authorization: Bearer $MANAGER" -H "$J" \
+  -d '{"upcCode":"999999999991","categoryCode":"LAC","subCategoryCode":"LAC-LEC"}'
+curl -s -o /dev/null -w "PUT    %{http_code}\n" -X PUT $API/products/24 -H "Authorization: Bearer $MANAGER" -H "$J" \
+  -d '{"upcCode":"769890063778","categoryCode":"BEB","subCategoryCode":"BEB-ENE"}'
+curl -s -o /dev/null -w "DELETE %{http_code}\n" -X DELETE $API/products/24 -H "Authorization: Bearer $MANAGER"
+# → GET    200
+#   POST   403
+#   PUT    403
+#   DELETE 403      (cuerpo: {"statusCode":403,"error":"Forbidden","message":"No tienes permisos para realizar esta acción",…})
+
+# 13. Sin token → 401
+curl -s $API/products
+# → {"statusCode":401,"error":"Unauthorized","message":"Token de autenticación requerido (header Authorization: Bearer <token>)",…}
+
+# 14. Token solo en el body (como pedía el PDF) → 401: no autentica
+curl -s -X POST $API/products -H "$J" \
+  -d "{\"token\":\"$TOKEN\",\"upcCode\":\"999999999992\",\"categoryCode\":\"LAC\",\"subCategoryCode\":\"LAC-LEC\"}"
+# → {"statusCode":401,"error":"Unauthorized","message":"Token de autenticación requerido (header Authorization: Bearer <token>)",…}
+
+# 15. Login por GET (como pedía el PDF) → 405, no devuelve token
+curl -s -i "$API/auth/login?username=admin@prueba.local&password=Admin123!"
+# → HTTP/1.1 405 Method Not Allowed
+#   Allow: POST
+#   {"statusCode":405,"error":"Method Not Allowed",
+#    "message":"Enviar credenciales en la URL no está permitido. Use POST /auth/login con body JSON","path":"/auth/login",…}
+
+# 16. Eliminar por GET (como pedía el PDF) → 405
+curl -s -i $API/products/24/delete -H "Authorization: Bearer $TOKEN"
+# → HTTP/1.1 405 Method Not Allowed
+#   Allow: DELETE
+#   {"statusCode":405,"error":"Method Not Allowed","message":"Eliminar con GET no está permitido. Use DELETE /products/24",…}
+
+# 17. Salud de la API y de la BD (público)
+curl -s $API/health
+# → {"status":"ok","api":"up","database":"up","timestamp":"2026-12-01T22:53:05Z"}
+```
+
+> En el paso 15 la respuesta no repite la query string (`"path":"/auth/login"`): la API nunca devuelve ni registra en sus logs valores enviados en la URL.
+
+---
+
+## 3. Carga inicial
 
 ```bash
 cd api && npm run seed
@@ -108,7 +240,7 @@ Política por fila (detalle en [`ia/planes/00-analisis-inicial.md`](ia/planes/00
 
 ---
 
-## 3. Variables de entorno (`.env` en la raíz)
+## 4. Variables de entorno (`.env` en la raíz)
 
 | Variable | Valor incluido | Uso |
 |---|---|---|
@@ -126,14 +258,14 @@ La API **valida el `.env` al arrancar** (Joi): si falta una variable o tiene un 
 
 ---
 
-## 4. API
+## 5. API
 
 Todas las rutas, salvo login, `/health` y `/load`, requieren `Authorization: Bearer <token>`.
 
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
-| POST | `/auth/login` | público | Login con body `{ username, password }` → `{ accessToken }` |
-| GET | `/auth/login?username=&password=` | público | **Deprecated**: contrato original (header `Deprecation: true`) |
+| POST | `/auth/login` | público | **Única** forma de login: body `{ username, password }` → `{ accessToken }` |
+| GET | `/auth/login` | — | **405** (`Allow: POST`): credenciales en la URL no permitidas; usar `POST /auth/login` |
 | GET | `/auth/me` | autenticado | Datos del token |
 | GET | `/products` | admin, manager | Lista todos los productos |
 | GET | `/products/:id` | admin, manager | Detalle |
@@ -178,7 +310,7 @@ El detalle técnico (stack, SQL) **nunca** se envía al cliente: se registra en 
 
 ---
 
-## 5. Front
+## 6. Front
 
 | Pantalla | admin | manager |
 |---|---|---|
@@ -194,19 +326,19 @@ El detalle técnico (stack, SQL) **nunca** se envía al cliente: se registra en 
 
 ---
 
-## 6. Pruebas
+## 7. Pruebas
 
 ```bash
 cd api
-npm test            # 41 pruebas unitarias (Jest), sin necesidad de BD
-npm run test:e2e    # 7 pruebas e2e (supertest) contra la BD real: requiere BD, migraciones y seed
+npm test            # 45 pruebas unitarias (Jest), sin necesidad de BD
+npm run test:e2e    # 8 pruebas e2e (supertest) contra la BD real: requiere BD, migraciones y seed
 ```
 
-Cubren las reglas de la carga contra el CSV real, los campos obligatorios, el UPC único (409), la subcategoría de otra categoría (400), la auditoría del servidor, el login (mensaje único, HS256, expiración, otro secreto) y los permisos por rol (403 del manager).
+Cubren las reglas de la carga contra el CSV real, los campos obligatorios, el UPC único (409), la subcategoría de otra categoría (400), la auditoría del servidor, el login (mensaje único, HS256, expiración, otro secreto, `GET /auth/login` → 405), el token solo en el body (401), el filtro de errores (sin query string ni detalle técnico) y los permisos por rol (403 del manager).
 
 ---
 
-## 7. Docker (opcional)
+## 8. Docker (opcional)
 
 ```bash
 docker compose --profile app up -d --build   # API en un contenedor (migraciones y carga incluidas)
@@ -218,7 +350,7 @@ El servicio `api` usa **`GET /health` como healthcheck** (HU-E2) y espera a que 
 
 ---
 
-## 8. Supuestos y decisiones
+## 9. Supuestos y decisiones
 
 Las historias de usuario las redactó un PO no técnico y varias piden prácticas inseguras. **Criterio:** cumplir la necesidad de negocio de cada historia, corregir lo inseguro y documentar cada desviación. El detalle está en [`ia/decisiones.md`](ia/decisiones.md).
 
@@ -228,9 +360,9 @@ Las historias de usuario las redactó un PO no técnico y varias piden práctica
 | D2 | Contraseñas legibles desde la BD | Hash **bcrypt** | Guardar contraseñas en claro es un fallo grave; soporte las resetea, no las lee |
 | D3 | El front envía `X-Jwt-Secret` y la API firma con él | El secreto vive **solo en la API**; el header se acepta y se ignora | Con el secreto en el front, cualquiera podría firmar un token de admin |
 | D4 | El token no expira | Expira según `JWT_EXPIRES_IN` (8 h); con un 401 el front vuelve al login | Un token robado no debe valer para siempre |
-| D5 | Login por `GET` con la contraseña en la URL | `POST /auth/login`; el `GET` se mantiene como **deprecated** | Las URLs quedan en logs, historial y proxies |
+| D5 | Login por `GET` con la contraseña en la URL | **Solo `POST /auth/login`** con body; el `GET` responde **405** (`Allow: POST`) y no autentica | Las credenciales en la URL quedan en logs, historial y proxies. Se prioriza la seguridad sobre la compatibilidad con un contrato erróneo |
 | D6 | El 401 dice si el usuario no existe o si la contraseña está mal | Mensaje único "Usuario o contraseña inválidos" (y tiempo de respuesta igual) | Evita descubrir qué usuarios existen |
-| D7 | Token en el body en POST/PUT/DELETE | `Authorization: Bearer` siempre; el campo `token` del body se descarta | Estándar, no deja el token en los logs del body |
+| D7 | Token en el body en POST/PUT/DELETE | `Authorization: Bearer` siempre; el campo `token` del body se descarta y **no autentica** (401 si solo viene ahí) | Estándar RFC 6750, una sola vía de autenticación y sin tokens en los logs de los bodies |
 | D8 | Eliminar con `GET /products/:id/delete` | `DELETE /products/:id`; el GET responde 405 | Un GET con efectos se dispara con prefetch, crawlers o CSRF |
 | D9 | Errores con el mensaje técnico completo | Mensaje claro + `errorId`; el detalle va solo al log | No exponer el stack, el SQL ni el esquema |
 | D10 | El front descarga todo el listado para validar el UPC | `UNIQUE` en la BD → 409; el chequeo en el front es solo ayuda de UX | Condición de carrera; la garantía tiene que estar en la BD |
@@ -250,7 +382,7 @@ Las historias de usuario las redactó un PO no técnico y varias piden práctica
 
 ---
 
-## 9. Estructura
+## 10. Estructura
 
 ```
 api/                 NestJS
