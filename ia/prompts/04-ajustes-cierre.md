@@ -3,7 +3,7 @@
 - **Herramienta:** Claude Code (CLI) con Claude Opus 5.5, en el repositorio.
 - **Fecha:** 2026-12-01, tarde (hora Colombia), después de cerrar F6.
 - **Contexto:** el candidato revisó la entrega con Claude en claude.ai (revisión externa) y pidió estos ajustes. Cambia D5 de la opción B a la A, confirma D7 y prepara la documentación para que el evaluador pruebe con el README y no con el PDF.
-- **Resultado:** decisiones I24–I29 en [`../decisiones.md`](../decisiones.md) y la entrada correspondiente en [`../bitacora.md`](../bitacora.md).
+- **Resultado:** decisiones I24–I30 en [`../decisiones.md`](../decisiones.md) (I30: fallo detectado por la IA al verificar) y la entrada correspondiente en [`../bitacora.md`](../bitacora.md). 7 commits.
 
 ## Prompt (textual)
 
@@ -65,3 +65,24 @@
 >    - chore(env): JWT_SECRET aleatorio de 64 bytes
 >    - chore(web): quitar flags experimentales sin uso
 >    - docs(ia): registrar el cambio de D5 y la decisión sobre D7
+
+## Lo que hizo la IA (extracto)
+
+| # | Ajuste | Resultado verificado | Commit |
+|---|---|---|---|
+| 1 | D5 → opción A (I24) | `GET /auth/login` con credenciales válidas → 405, `Allow: POST`, sin token ni headers `Deprecation`/`Link`. Test unitario nuevo del controlador y e2e actualizado | `feat(auth)!: login solo por POST; GET /auth/login responde 405` |
+| 2 | D7 se mantiene (I25) | Token solo en el body → 401; con Bearer → 200; Bearer + `token` en el body → 201 (se descarta, sin 400). Nuevo e2e. El respaldo por body queda descartado | (incluido en el commit anterior) |
+| 3 | Guía de pruebas en el README (I26) | Sección 2 con la tabla PDF → API → por qué y 17 pasos de curl **ejecutados contra la API local**; las salidas del README son reales | `docs: guía de pruebas de la API y diferencias con el enunciado` |
+| 3c | Colección de Postman (I27) | `docs/postman_collection.json` (v2.1, 21 peticiones). JSON válido y ejecución completa contra la API: 21/21 comprobaciones | `docs: colección de Postman para evaluar la API` |
+| 4 | `JWT_SECRET` aleatorio (I28) | 64 bytes / 128 hex con `node:crypto`. Login → 200; un token firmado con el secreto anterior → 401; tests 45/45 y 8/8 | `chore(env): JWT_SECRET aleatorio de 64 bytes` |
+| 5 | Flags de Next (I29) | Quitados, junto con los `<Suspense>` que solo exigían para `useParams`. Lint y build sin advertencias; detalle, edición y 404 probados en Chrome | `chore(web): quitar cacheComponents y partialPrefetching, que no se usan` |
+| 6–9 | Referencias, decisiones, prompt y bitácora | Las referencias al GET deprecated se actualizaron (las que quedan son historial con la nota "Actualizado"). D5 → "Modificada" y filas I24–I30 | `docs(ia): registrar el cambio de D5 y la decisión sobre D7` |
+
+### Qué ajustó la IA respecto al pedido, y por qué
+
+- **Punto 5:** el ejemplo de commit decía "quitar flags experimentales", pero en Next 16 `cacheComponents` y `partialPrefetching` **no son experimentales**: son configuración estable que `create-next-app` activa por defecto. Se quitaron por **falta de uso** (no hay trabajo de servidor que cachear con `use cache`, porque todos los datos se obtienen en el navegador con el token del usuario) y el commit lo dice así.
+- **Fallo encontrado al verificar (I30):** al ejecutar de verdad la secuencia de curl del punto 3, el 405 de `GET /auth/login?…&password=…` devolvía en `"path"` la URL completa con la contraseña, y la misma URL quedaba en el log de la API. Era justo lo que D5 quiere evitar. Se corrigió en un commit aparte (`fix(api): no devolver ni registrar la query string en las respuestas de error`), con 2 tests del filtro, antes de publicar la guía.
+
+### Estado final
+
+API: lint 0, build OK, **45/45** unitarios y **8/8** e2e. Web: lint 0 y build OK. Queda pendiente para el candidato: push y, si GitGuardian alerta por el nuevo `JWT_SECRET`, aplicar el criterio de I23.
