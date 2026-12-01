@@ -163,8 +163,10 @@ export default function ProductsPage() {
                   </td>
                   <td className="whitespace-nowrap px-4 py-2 text-right">
                     <div className="flex justify-end gap-3">
+                      {/* F-08: el nombre accesible indica a qué producto se refiere cada acción. */}
                       <Link
                         href={`/products/${product.id}`}
+                        aria-label={`Ver producto ${product.upcCode}`}
                         className={buttonStyles.link}
                       >
                         Ver
@@ -173,6 +175,7 @@ export default function ProductsPage() {
                         <>
                           <Link
                             href={`/products/${product.id}/edit`}
+                            aria-label={`Editar producto ${product.upcCode}`}
                             className={buttonStyles.link}
                           >
                             Editar
@@ -180,6 +183,7 @@ export default function ProductsPage() {
                           <button
                             type="button"
                             onClick={() => deletion.request(product)}
+                            aria-label={`Eliminar producto ${product.upcCode}`}
                             className={buttonStyles.linkDanger}
                           >
                             Eliminar
