@@ -50,7 +50,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       ...(errors ? { errors } : {}),
       errorId,
       timestamp: toIsoUtcSeconds(new Date()),
-      path: request.originalUrl ?? request.url,
+      // Solo la ruta, SIN query string: así nunca se devuelven ni se registran en el log
+      // valores enviados en la URL (p. ej. una contraseña en GET /auth/login?password=…, D5).
+      path: (request.originalUrl ?? request.url).split('?')[0],
     };
 
     const logLine = `[${errorId}] ${request.method} ${body.path} → ${status}`;
