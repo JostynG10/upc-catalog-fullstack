@@ -36,5 +36,34 @@ services:
       db:
         condition: service_healthy
 
+  # Opcional (añadido): la API en un contenedor, con healthcheck contra GET /health (HU-E2).
+  # Aplica migraciones y la carga inicial al arrancar. Para desarrollo local no hace falta.
+  # Se levanta con: docker compose --profile app up -d --build
+  # (detén antes la API local si usa el puerto 3000).
+  api:
+    build: ./api
+    container_name: prueba-upc-api
+    profiles: ["app"]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Dentro de la red de compose la BD se llama "db", no "localhost".
+      DATABASE_URL: postgresql://${POSTGRES_USER:-prueba}:${POSTGRES_PASSWORD:-prueba123}@db:5432/${POSTGRES_DB:-productos_upc}
+      CSV_PATH: /data/productos.csv
+      RUN_SEED: "true"
+    ports:
+      - "${API_PORT:-3000}:3000"
+    volumes:
+      - ./data:/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
 volumes:
   pgdata:
