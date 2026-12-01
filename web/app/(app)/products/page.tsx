@@ -147,7 +147,7 @@ export default function ProductsPage() {
                 <tr key={product.id} className="hover:bg-slate-50">
                   <td className="px-4 py-2">
                     {product.upcDescription ?? (
-                      <span className="italic text-slate-400">
+                      <span className="italic text-slate-500">
                         Sin descripción
                       </span>
                     )}

@@ -91,7 +91,7 @@ export function ProductDetail() {
               </p>
               <h1 className="text-2xl font-semibold">
                 {current.product.upcDescription ?? (
-                  <span className="italic text-slate-400">Sin descripción</span>
+                  <span className="italic text-slate-500">Sin descripción</span>
                 )}
               </h1>
             </div>
