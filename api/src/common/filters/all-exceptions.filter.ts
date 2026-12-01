@@ -1,0 +1,125 @@
+import { randomUUID } from 'node:crypto';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import type { Request, Response } from 'express';
+import { toIsoUtcSeconds } from '../utils/date.util';
+
+/** Forma única de todas las respuestas de error de la API. */
+export interface ErrorResponseBody {
+  statusCode: number;
+  error: string;
+  message: string | string[];
+  /** Errores de validación por campo (solo en 400 de validación). */
+  errors?: Record<string, string>;
+  /** Identificador para que soporte encuentre el detalle en los logs (D9). */
+  errorId: string;
+  timestamp: string;
+  path: string;
+}
+
+const INTERNAL_ERROR_MESSAGE =
+  'Ocurrió un error inesperado. Si persiste, contacte a soporte indicando el errorId.';
+
+/**
+ * Filtro global (D9). El cliente recibe un mensaje claro y un `errorId`; el detalle técnico
+ * (stack, SQL, códigos de Prisma) va SOLO al log con ese mismo `errorId`. Así soporte puede
+ * identificar el error sin exponer el esquema ni la infraestructura.
+ */
+@Catch()
+export class AllExceptionsFilter implements ExceptionFilter {
+  private readonly logger = new Logger('ExceptionFilter');
+
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const ctx = host.switchToHttp();
+    const request = ctx.getRequest<Request>();
+    const response = ctx.getResponse<Response>();
+    const errorId = randomUUID();
+
+    const { status, message, errors } = this.describe(exception);
+    const body: ErrorResponseBody = {
+      statusCode: status,
+      error: this.reasonPhrase(status),
+      message,
+      ...(errors ? { errors } : {}),
+      errorId,
+      timestamp: toIsoUtcSeconds(new Date()),
+      path: request.originalUrl ?? request.url,
+    };
+
+    const logLine = `[${errorId}] ${request.method} ${body.path} → ${status}`;
+    if (status >= 500) {
+      this.logger.error(
+        `${logLine}: ${exception instanceof Error ? exception.message : String(exception)}`,
+        exception instanceof Error ? exception.stack : undefined,
+      );
+    } else {
+      this.logger.warn(`${logLine}: ${JSON.stringify(message)}`);
+    }
+
+    response.status(status).json(body);
+  }
+
+  private describe(exception: unknown): {
+    status: number;
+    message: string | string[];
+    errors?: Record<string, string>;
+  } {
+    if (exception instanceof HttpException) {
+      const status = exception.getStatus();
+      const res = exception.getResponse();
+      if (typeof res === 'string') return { status, message: res };
+      const { message, errors } = res as {
+        message?: string | string[];
+        errors?: Record<string, string>;
+      };
+      return { status, message: message ?? exception.message, errors };
+    }
+
+    // Red de seguridad para errores de Prisma no traducidos en los servicios.
+    if (exception instanceof Prisma.PrismaClientKnownRequestError) {
+      switch (exception.code) {
+        case 'P2002':
+          return {
+            status: HttpStatus.CONFLICT,
+            message: 'Ya existe un registro con ese valor único',
+          };
+        case 'P2025':
+          return {
+            status: HttpStatus.NOT_FOUND,
+            message: 'El recurso solicitado no existe',
+          };
+        case 'P2003':
+          return {
+            status: HttpStatus.BAD_REQUEST,
+            message: 'Una referencia a otro registro no es válida',
+          };
+      }
+    }
+
+    return {
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      message: INTERNAL_ERROR_MESSAGE,
+    };
+  }
+
+  private reasonPhrase(status: number): string {
+    const phrases: Record<number, string> = {
+      400: 'Bad Request',
+      401: 'Unauthorized',
+      403: 'Forbidden',
+      404: 'Not Found',
+      405: 'Method Not Allowed',
+      409: 'Conflict',
+      500: 'Internal Server Error',
+      503: 'Service Unavailable',
+    };
+    return phrases[status] ?? HttpStatus[status] ?? 'Error';
+  }
+}

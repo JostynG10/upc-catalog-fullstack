@@ -1,8 +1,10 @@
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { StripBodyTokenInterceptor } from './common/interceptors/strip-body-token.interceptor';
+import { createValidationPipe } from './common/pipes/validation.pipe';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
@@ -22,13 +24,9 @@ async function bootstrap(): Promise<void> {
   });
 
   app.useGlobalInterceptors(new StripBodyTokenInterceptor());
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  app.useGlobalPipes(createValidationPipe());
+  // D9: respuesta de error uniforme con errorId; el detalle técnico solo va al log.
+  app.useGlobalFilters(new AllExceptionsFilter());
 
   const port = config.getOrThrow<number>('API_PORT');
   await app.listen(port);
