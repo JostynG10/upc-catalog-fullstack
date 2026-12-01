@@ -13,3 +13,9 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **Problemas:** el prompt decía `ia/plans/`, pero la carpeta (y el PDF) usan `ia/planes/` → se usa `planes` (decisión I1).
 - **Commit:** `chore: estructura inicial del repositorio y documentación de IA`
 - **Siguiente paso:** crear `api/` con Nest CLI.
+
+## 2026-12-01 12:25–12:40 · F0 · Scaffold de la API
+- **Hecho:** `api/` con `@nestjs/cli@11` (NestJS 11.x, TypeScript 5.7, Jest 30). `npm run build` OK; `npm test` 1/1 OK.
+- **Problemas:** la CLI `latest` generó NestJS 12 (ESM + Vitest + telemetría `@nestjs/observe`) y la instalación de dependencias falló. Se descartó y se regeneró con v11 (decisión I2).
+- **Commit:** `chore(api): crear proyecto NestJS 11`
+- **Siguiente paso:** commit de `web/` (Next.js 16) y levantar Postgres.

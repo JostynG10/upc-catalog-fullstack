@@ -27,7 +27,7 @@
 - [x] `.gitignore`, `.env` (con `JWT_EXPIRES_IN=8h`, `CORS_ORIGIN`, `ENABLE_LOAD_ENDPOINT=false`, variables del front)
 - [x] `AGENTS.md`, `CLAUDE.md`, `ia/README.md`, `ia/bitacora.md`, `ia/decisiones.md`, `ia/prompts/01-arranque.md`, README raíz provisional
 - [x] Commit `chore: estructura inicial del repositorio y documentación de IA`
-- [ ] `api/` con Nest CLI → commit `chore(api): crear proyecto NestJS`
+- [x] `api/` con Nest CLI (v11, decisión I2) → commit `chore(api): crear proyecto NestJS`
 - [ ] `web/` con create-next-app (TS, ESLint, App Router, puerto 3001) → commit `chore(web): crear proyecto Next.js`
 - [ ] `docker compose up -d` y verificar `(healthy)` + `select 1`
 - [ ] Bitácora con el siguiente paso → el usuario hace push
