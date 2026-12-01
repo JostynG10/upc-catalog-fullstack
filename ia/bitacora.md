@@ -133,3 +133,14 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **Commits:** `feat(docker): servicio api opcional con healthcheck…`, `test(api): pruebas e2e…`, `docs: README final…`, `docs(ia): cierre…`
 - **Estado:** todo lo obligatorio (HU-01 a HU-04) y los extras (HU-E1, HU-E2, HU-E3) terminados y verificados.
 - **Siguiente paso exacto:** push final por parte del candidato y envío del enlace del repositorio público antes de las 22:00 SV / 23:00 COL. Opcional para la defensa: repasar `ia/decisiones.md` y la sección "Supuestos y decisiones" del README.
+
+## 2026-12-01 16:04 · Seguridad · Alertas de GitGuardian
+- **Hecho:** el candidato analizó 3 alertas de GitGuardian y las clasificó como falsos positivos:
+  - `'otro-secreto-cualquiera-123'` en `auth.service.spec.ts`: secreto ficticio del test de D3.
+  - `'Admin123!'` en `load.service.ts`: credencial semilla del enunciado, guardada con bcrypt.
+  - `'mala'` en `app.e2e-spec.ts`: contraseña incorrecta a propósito.
+
+  Quedó documentado en la decisión I23, en una línea de "Supuestos y decisiones" del README y en `ia/prompts/03-gitguardian.md` (prompt textual). `ia/README.md` se actualizó con el nuevo prompt y el rango I1–I23.
+- **No se hizo (a propósito):** no se cambió código ni se reescribió el historial. Mover los valores al `.env` no sirve, porque está versionado por requisito y solo movería la alerta.
+- **Commit:** `docs(ia): documentar alertas de GitGuardian como falsos positivos`
+- **Siguiente paso exacto:** el candidato marca las 3 alertas en GitGuardian como "test credential / false positive" (y las del `.env`, si aparecen), hace push y envía el enlace del repositorio antes de las 22:00 SV / 23:00 COL.

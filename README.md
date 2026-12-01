@@ -246,6 +246,7 @@ Las historias de usuario las redactó un PO no técnico y varias piden práctica
 - Fechas siempre en `YYYY-MM-DDTHH:mm:ssZ` (UTC, sin milisegundos), al recibir y al devolver.
 - PUT exige todos los campos y PATCH es parcial; ambos validan que la subcategoría pertenezca a la categoría.
 - Versiones fijadas a propósito (NestJS 11, Prisma 6, `@nestjs/config` 4): las más recientes cambiaban a ESM y Vitest o exigían driver adapters. Ver [`ia/decisiones.md`](ia/decisiones.md) (I2, I3, I7).
+- Las credenciales del seed y el `.env` son de prueba y se versionan a propósito (las alertas de escáneres de secretos como GitGuardian son falsos positivos, ver I23); en producción irían en un gestor de secretos.
 
 ---
 

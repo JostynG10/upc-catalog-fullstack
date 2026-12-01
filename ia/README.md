@@ -12,7 +12,7 @@
 1. **Análisis antes del código.** En una sesión aparte se leyó el PDF y se analizó el CSV fila por fila. Resultado: un documento de decisiones que fue la fuente de verdad de toda la implementación.
 2. **Plan por fases** ([`planes/01-plan-implementacion.md`](planes/01-plan-implementacion.md)), con checkboxes, hora objetivo y criterios de aceptación por HU. La IA lo propuso y el candidato lo aprobó antes de escribir código.
 3. **Implementación por fases** (F0 setup → F1 carga → F2 auth → F3 API → F4 front → F5 extras → F6 cierre) con commits pequeños en Conventional Commits en español. La IA hacía el commit; el candidato revisaba el resultado de cada fase, hacía push y daba paso a la siguiente.
-4. **Revisión humana y decisiones explícitas.** Cuando una decisión era del candidato (p. ej. NestJS 11 + Jest frente a NestJS 12 + Vitest), la IA preguntó con opciones y una recomendación. Todo lo propuesto, aceptado, modificado o descartado está en [`decisiones.md`](decisiones.md) (D1–D14 del análisis, I1–I22 de la implementación).
+4. **Revisión humana y decisiones explícitas.** Cuando una decisión era del candidato (p. ej. NestJS 11 + Jest frente a NestJS 12 + Vitest), la IA preguntó con opciones y una recomendación. Todo lo propuesto, aceptado, modificado o descartado está en [`decisiones.md`](decisiones.md) (D1–D14 del análisis, I1–I23 de la implementación).
 5. **Verificación explícita:** nada se dio por terminado sin ejecutarlo. Hubo smoke tests con curl (30 casos), pruebas en Chrome con ambos roles, 41 tests unitarios y 7 e2e, y una prueba final en limpio desde un `git clone` nuevo con la BD recreada. Los resultados están en [`bitacora.md`](bitacora.md).
 6. **Continuidad entre IAs:** `AGENTS.md` (y `CLAUDE.md` → `@AGENTS.md`), la bitácora con el "siguiente paso exacto" y el plan con checkboxes permiten que otra sesión u otra herramienta (Codex, Cursor, Copilot) retome el trabajo sin perder contexto.
 
@@ -41,5 +41,6 @@
 | `prompts/00-chat-analisis.md` | Sesión de análisis en claude.ai |
 | `prompts/01-arranque.md` | Prompt de arranque de la implementación (textual) |
 | `prompts/02-implementacion.md` | Prompts de la sesión de implementación y extractos de las respuestas |
+| `prompts/03-gitguardian.md` | Documentación de las alertas de GitGuardian como falsos positivos |
 | `bitacora.md` | Registro cronológico: qué se hizo, cómo se verificó, problemas y siguiente paso |
 | `decisiones.md` | Propuestas de la IA y su resultado (aceptada, modificada o descartada) |
