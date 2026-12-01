@@ -61,7 +61,7 @@ export class ProductsController {
     @Body() dto: CreateProductDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<ProductResponse> {
-    return this.productsService.update(id, dto, user);
+    return this.productsService.replace(id, dto, user);
   }
 
   /** Actualización parcial. */

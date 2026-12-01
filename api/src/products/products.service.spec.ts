@@ -165,4 +165,42 @@ describe('ProductsService', () => {
     expect(product.dateAdded).toBe('2026-01-19T13:52:50Z');
     expect(product.categoryCode).toBe('LAC');
   });
+
+  it('PUT reemplaza: una upcDescription omitida queda en null (B-05)', async () => {
+    const { prisma, service } = createService();
+    prisma.product.findUnique.mockResolvedValue(storedProduct);
+    prisma.product.update.mockResolvedValue(storedProduct);
+
+    await service.replace(
+      10,
+      {
+        upcCode: '778100434956',
+        categoryCode: 'LAC',
+        subCategoryCode: 'LAC-LEC',
+      },
+      admin,
+    );
+
+    const { data } = (
+      prisma.product.update.mock.calls as unknown[][]
+    )[0][0] as {
+      data: Record<string, unknown>;
+    };
+    expect(data.upcDescription).toBeNull();
+  });
+
+  it('PATCH sin upcDescription conserva la descripción actual', async () => {
+    const { prisma, service } = createService();
+    prisma.product.findUnique.mockResolvedValue(storedProduct);
+    prisma.product.update.mockResolvedValue(storedProduct);
+
+    await service.update(10, { subCategoryCode: 'LAC-LEC' }, admin);
+
+    const { data } = (
+      prisma.product.update.mock.calls as unknown[][]
+    )[0][0] as {
+      data: Record<string, unknown>;
+    };
+    expect(data.upcDescription).toBe('Leche Entera 1L');
+  });
 });

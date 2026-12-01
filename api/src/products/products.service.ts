@@ -63,7 +63,23 @@ export class ProductsService {
     }
   }
 
-  /** PUT (todos los campos) y PATCH (parcial): se combinan con el producto actual y se validan. */
+  /**
+   * PUT: reemplazo completo (B-05). Los campos opcionales omitidos quedan vacíos: una
+   * upcDescription que no se envía pasa a null (en PATCH, en cambio, se conserva).
+   */
+  replace(
+    id: number,
+    dto: CreateProductDto,
+    user: AuthenticatedUser,
+  ): Promise<ProductResponse> {
+    return this.update(
+      id,
+      { ...dto, upcDescription: dto.upcDescription ?? null },
+      user,
+    );
+  }
+
+  /** PATCH (parcial; también lo usa replace): se combina con el producto actual y se valida. */
   async update(
     id: number,
     dto: UpdateProductDto,
