@@ -54,7 +54,7 @@
 ## F2 · HU-03 Autenticación (14:30 – 15:45) — ✅ terminada a las 13:17
 
 - [x] `UsersModule` (buscar por username)
-- [x] `AuthModule`: `POST /auth/login` (body) y `GET /auth/login` (deprecated, header `Deprecation: true`), JWT HS256 con `sub`, `username` y `role`, que expira según `JWT_EXPIRES_IN`
+- [x] `AuthModule`: `POST /auth/login` (body) y `GET /auth/login` (deprecated, header `Deprecation: true`), JWT HS256 con `sub`, `username` y `role`, que expira según `JWT_EXPIRES_IN` — *actualizado en los ajustes de cierre: el GET responde 405 (D5, opción A; I24)*
 - [x] Mensaje único de 401: "Usuario o contraseña inválidos" (D6)
 - [x] `JwtAuthGuard` global + decorador `@Public()`; `RolesGuard` + `@Roles()`
 - [x] Ignorar `X-Jwt-Secret` (D3) y quitar `token` del body (T8)
@@ -116,6 +116,16 @@
 - [x] `ia/` completa: README, prompts, decisiones, bitácora
 - [x] Prueba en limpio: `docker compose down -v` → levantar todo siguiendo solo el README
 - [x] Código terminado a las 15:40, muy antes del congelamiento de las 22:30. El usuario hace el push final
+
+## Ajustes de cierre (revisión externa, ver `ia/prompts/04-ajustes-cierre.md`)
+
+- [x] D5 → opción A: `GET /auth/login` responde 405 (I24)
+- [x] D7 verificado; respaldo por body descartado (I25)
+- [x] Guía de pruebas en el README, sección 2 (I26)
+- [x] Colección de Postman (I27)
+- [x] `JWT_SECRET` aleatorio de 64 bytes (I28)
+- [x] Quitar `cacheComponents` y `partialPrefetching` (I29)
+- [x] Corrección: el filtro de errores no devuelve la query string (I30)
 
 ## Plan de recorte (si hay atraso)
 

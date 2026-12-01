@@ -39,7 +39,7 @@ El correo avisa que las historias "las redactó un PO no técnico" y el PDF dice
 | D2 | Contraseñas legibles desde la BD para soporte | Grave fallo de seguridad | Hash con **bcrypt**. Soporte **resetea** la clave en lugar de leerla (script `npm run user:reset-password` si da el tiempo). |
 | D3 | El front envía `X-Jwt-Secret` y la API firma y valida con ese secreto | Cualquiera puede firmar un token con rol admin | El secreto vive **solo en la API** (`JWT_SECRET` del `.env`). El header `X-Jwt-Secret` se **acepta y se ignora**, así el front del evaluador no falla. El front no lo envía. |
 | D4 | El token no expira | Un token robado sirve para siempre | Expira según `JWT_EXPIRES_IN` (8h). Al recibir un 401, el front vuelve al login. |
-| D5 | `GET /auth/login?username=&password=` | La contraseña queda en logs, historial y proxies | **Opción B (elegida):** endpoint principal `POST /auth/login` con body JSON. Se mantiene `GET /auth/login` por compatibilidad, marcado como `@deprecated` en el código, en el README y con el header `Deprecation: true`. El front usa el POST. |
+| D5 | `GET /auth/login?username=&password=` | La contraseña queda en logs, historial y proxies | **Opción B (elegida):** endpoint principal `POST /auth/login` con body JSON. Se mantiene `GET /auth/login` por compatibilidad, marcado como `@deprecated` en el código, en el README y con el header `Deprecation: true`. El front usa el POST. <br>**Actualizado:** se cambió a la opción A, ver decisiones.md |
 | D6 | El 401 dice si el usuario no existe o si la contraseña está mal | Permite descubrir qué usuarios existen | Mensaje único: "Usuario o contraseña inválidos". |
 | D7 | Token en el body en POST/PUT/DELETE | No es estándar, el token queda en los logs del body y la lógica de guards queda duplicada | `Authorization: Bearer` en **todas** las peticiones. Si llega un campo `token` en el body, se ignora (con whitelist se descarta). |
 | D8 | Eliminar con `GET /products/:id/delete` | Un GET no debe tener efectos: prefetch, crawlers o CSRF podrían borrar | `DELETE /products/:id`. El GET no se implementa (o responde 405 explicando la alternativa). |
@@ -105,7 +105,7 @@ Carga finalizada: categorías=5, subcategorías=17, productos=108, rechazados=11
 | Método | Ruta | Auth | Rol |
 |---|---|---|---|
 | POST | /auth/login (body `{username,password}`) | No | — |
-| GET | /auth/login?username=&password= (**deprecated**, compatibilidad) | No | — |
+| GET | /auth/login?username=&password= (**deprecated**, compatibilidad) | No | — <br>**Actualizado:** responde 405 (opción A), ver decisiones.md |
 | GET | /products | Bearer | admin, manager |
 | GET | /products/:id | Bearer | admin, manager |
 | POST | /products | Bearer | admin |

@@ -2,7 +2,7 @@
 
 Prueba técnica full-stack: **Catálogo de Productos UPC**. Plazo: **2026-12-01, 22:30 hora Colombia (congelar código)**; entrega a las 23:00 COL (22:00 SV).
 
-**Estado (2026-12-01 15:40):** todas las fases (F0–F6) terminadas: HU-01 a HU-04 y los extras HU-E1, HU-E2 y HU-E3. Verificado en limpio desde un `git clone` nuevo. Cualquier cambio posterior es opcional; antes de tocar nada, lee la última entrada de `ia/bitacora.md`.
+**Estado (2026-12-01 15:40):** todas las fases (F0–F6) terminadas: HU-01 a HU-04 y los extras HU-E1, HU-E2 y HU-E3. Verificado en limpio desde un `git clone` nuevo. Ajustes de cierre posteriores (I24–I30): login solo por POST, `JWT_SECRET` aleatorio, guía de pruebas y colección de Postman (`docs/`). Cualquier cambio posterior es opcional; antes de tocar nada, lee la última entrada de `ia/bitacora.md`.
 
 ## Antes de tocar código (en este orden)
 1. `ia/bitacora.md` → última entrada: estado actual y **siguiente paso exacto**.
@@ -21,7 +21,7 @@ Prueba técnica full-stack: **Catálogo de Productos UPC**. Plazo: **2026-12-01,
 docker compose up -d && docker compose ps     # BD (healthy)
 cd api && npm install && npm run db:migrate && npm run seed && npm run start:dev   # npm install ejecuta prisma generate
 cd web && npm install && npm run dev          # http://localhost:3001
-cd api && npm test && npm run test:e2e        # 41 unitarios + 7 e2e (e2e requiere BD + seed)
+cd api && npm test && npm run test:e2e        # 45 unitarios + 8 e2e (e2e requiere BD + seed)
 docker compose --profile app up -d --build    # opcional: API en contenedor con healthcheck /health
 ```
 (Actualiza esta sección cuando cambien los scripts.)
@@ -39,7 +39,8 @@ ia/       documentación de uso de IA (obligatoria): README, planes/, prompts/, 
 - Código y nombres en inglés. Comentarios, documentación y mensajes al usuario en español.
 - API: DTOs con `class-validator`; `ValidationPipe` global (whitelist + forbidNonWhitelisted; el campo `token` del body se descarta antes de validar); filtro global de excepciones con `errorId`; nunca se expone el detalle técnico.
 - Fechas siempre en `YYYY-MM-DDTHH:mm:ssZ` (UTC, sin milisegundos).
-- Auth: `Authorization: Bearer` en todo; `X-Jwt-Secret` se acepta y se ignora; roles `admin` (CRUD) y `manager` (solo GET → 403 al escribir).
+- Auth: login **solo** por `POST /auth/login` (el GET responde 405, D5 opción A); token **solo** en `Authorization: Bearer` (el `token` del body no autentica, D7); `X-Jwt-Secret` se acepta y se ignora; roles `admin` (CRUD) y `manager` (solo GET → 403 al escribir).
+- No mantener compatibilidad con los puntos inseguros del enunciado: documentar cada diferencia en el README (sección 2) y en `ia/decisiones.md`.
 - Front: todo pasa por el cliente HTTP centralizado; el 401 redirige a `/login` y el 403 muestra un mensaje; estados de carga y error en cada pantalla.
 
 ## Commits

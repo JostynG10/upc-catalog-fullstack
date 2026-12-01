@@ -144,3 +144,17 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **No se hizo (a propósito):** no se cambió código ni se reescribió el historial. Mover los valores al `.env` no sirve, porque está versionado por requisito y solo movería la alerta.
 - **Commit:** `docs(ia): documentar alertas de GitGuardian como falsos positivos`
 - **Siguiente paso exacto:** el candidato marca las 3 alertas en GitGuardian como "test credential / false positive" (y las del `.env`, si aparecen), hace push y envía el enlace del repositorio antes de las 22:00 SV / 23:00 COL.
+
+## 2026-12-01 17:45–17:57 · Ajustes de cierre (revisión externa con Claude en claude.ai)
+- **Principio:** se entrega lo que el negocio necesita con estándares de seguridad, sin compatibilidad con los puntos inseguros del enunciado, y cada diferencia queda documentada para que el evaluador pruebe con el README y no con el PDF. El prompt textual está en `ia/prompts/04-ajustes-cierre.md`.
+- **Hecho y verificado:**
+  1. **D5 → opción A (I24):** `GET /auth/login` responde 405 con `Allow: POST` y no lee los parámetros; se quitaron `Deprecation`, `Link` y `exposedHeaders`. Curl con credenciales válidas en la URL → 405 sin token. Test unitario del controlador (2) y e2e actualizado.
+  2. **D7 (I25):** token solo en el body → 401; con Bearer → 200; Bearer + `token` en el body → 201 (se descarta, sin 400). Nuevo e2e "token solo en el body → 401". El respaldo por body queda descartado.
+  3. **Guía del README (I26):** sección 2 "Cómo probar la API (diferencias con el PDF)" con la tabla PDF → API → por qué y 17 pasos de curl ejecutados de verdad (salidas reales en el README).
+  4. **Postman (I27):** `docs/postman_collection.json` (21 peticiones, `{{baseUrl}}`, el login guarda `{{token}}`). JSON válido y ejecución completa contra la API: 21/21 comprobaciones.
+  5. **JWT_SECRET (I28):** 64 bytes aleatorios (128 hex) con `node:crypto`. Login con el secreto nuevo → 200; un token firmado con el anterior → 401. En el navegador, un token viejo guardado produjo 401 → `/login?reason=expired`: la rotación del secreto se maneja bien.
+  6. **Flags de Next (I29):** quitados `cacheComponents` y `partialPrefetching` (no son experimentales en Next 16, pero no se usan) y los `Suspense` que solo exigían para `useParams`. Lint y build sin advertencias; detalle, edición y 404 probados en Chrome cargando la URL directamente.
+- **Problema encontrado y corregido (I30):** al ejecutar la guía, el 405 de `GET /auth/login?…&password=…` devolvía `"path"` con la query string completa, y la contraseña también quedaba en el log de la API. El filtro ahora usa solo la ruta. Verificado: `"path":"/auth/login"`, 0 apariciones en el log y 2 tests nuevos del filtro.
+- **Estado final:** API con lint 0, build OK, 45/45 unitarios y 8/8 e2e; web con lint 0 y build OK. Las referencias al GET deprecated que quedan son intencionadas (historial con su nota "Actualizado" y la explicación del cambio).
+- **Commits:** `feat(auth)!: login solo por POST…`, `chore(env): JWT_SECRET aleatorio de 64 bytes`, `chore(web): quitar cacheComponents y partialPrefetching…`, `fix(api): no devolver ni registrar la query string…`, `docs: guía de pruebas…`, `docs: colección de Postman…`, `docs(ia): registrar el cambio de D5 y la decisión sobre D7`
+- **Siguiente paso exacto:** push del candidato. GitGuardian puede alertar por el nuevo `JWT_SECRET` (alta entropía) → mismo criterio de I23. Después, enviar el enlace del repositorio antes de las 22:00 SV / 23:00 COL.
