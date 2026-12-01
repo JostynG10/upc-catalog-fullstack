@@ -53,3 +53,13 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **Problemas:** `@nestjs/config` 12 no acepta opciones de Joi → se fija la 4.0.4 (I7).
 - **Commit:** `feat(config): validar variables de entorno y registrar Prisma`
 - **Siguiente paso exacto:** `LoadModule` en `src/load/`: `csv-row.validator.ts` (función pura por fila, reglas de la sección 5 del análisis), `load.service.ts` (parseo con csv-parse, transacción idempotente, usuarios semilla con bcrypt, resumen) y `src/seed.ts` (contexto standalone) + script `npm run seed`.
+
+## 2026-12-01 12:53–12:56 · F1 · Carga del CSV (HU-01)
+- **Hecho:** `src/load/`: `csv-parser.ts` (csv-parse con línea literal y número de línea), `csv-row.validator.ts` (reglas por fila), `load-planner.ts` (plan puro: duplicados exactos, relación subcategoría → categoría por mayoría, UPC único), `load.service.ts` (transacción idempotente y usuarios con bcrypt) y CLI `src/seed.ts` → `npm run seed`. `AppConfigModule` compartido por la API y el CLI. Utilidades de fecha `YYYY-MM-DDTHH:mm:ssZ` en `common/utils/date.util.ts`.
+- **Verificación:**
+  - `npm run seed` (dos veces) → `Carga finalizada: categorías=5, subcategorías=17, productos=108, rechazados=11, duplicados=1, filas_origen=120`, con el motivo de cada una de las 12 filas no cargadas.
+  - En la BD: 5/17/108/120/2; `raw_productos`: 108 loaded, 11 rejected, 1 duplicate. Id 102 conserva `010433218194`, los Id 109 y 110 conservan la coma y las comillas, la fila 118 se guarda literal en `raw_line`, contraseñas `$2b$10$…`.
+  - `npm test` → 21/21 (validador y plan contra el CSV real). Lint OK.
+- **Problemas:** un heredoc de bash con comillas falló al escribir archivos → se usa la herramienta Write. Una sustitución de sed en AGENTS.md falló por el delimitador `#` → corregida con Edit.
+- **Commit:** `feat(load): carga idempotente del CSV con resumen`
+- **Siguiente paso exacto (F2 · HU-03):** `npm i @nestjs/jwt @nestjs/passport passport passport-jwt` (+ `@types/passport-jwt`). Crear `UsersModule` (`findByUsername`) y `AuthModule`: `POST /auth/login` con `LoginDto`, `GET /auth/login` deprecated (header `Deprecation: true`), JWT HS256 `{ sub, username, role }` con `JWT_EXPIRES_IN`, mensaje único "Usuario o contraseña inválidos". Luego `JwtAuthGuard` global + `@Public()` y `RolesGuard` + `@Roles()`.

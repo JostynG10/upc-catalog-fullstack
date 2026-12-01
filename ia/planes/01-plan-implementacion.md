@@ -32,24 +32,24 @@
 - [x] `docker compose up -d` y verificar `(healthy)` + `select 1`
 - [x] Bitácora con el siguiente paso → el usuario hace push
 
-## F1 · HU-01 Modelo y carga (12:40 – 14:30)
+## F1 · HU-01 Modelo y carga (12:40 – 14:30) — ✅ terminada a las 12:56 (1 h 30 min adelantada)
 
 - [x] Prisma 6.19.3 (I3): instalar, `schema.prisma` con `Category`, `Subcategory`, `Product`, `User` (enum `Role`), `RawProducto` (enum `LoadStatus`)
 - [x] Migración inicial + `CHECK` del UPC (y fechas y mayúsculas, I5) añadidos a mano → commit `feat(db): modelo inicial con migraciones Prisma`
 - [x] Config: `@nestjs/config` 4 con validación Joi del `.env` → commit `feat(config): validar variables de entorno`
 - [x] `PrismaModule`/`PrismaService` global
-- [ ] `LoadService`: parseo con `csv-parse`, normalización, validación por fila (reglas de la sección 5 del análisis), upserts idempotentes en una transacción, `raw_productos` con estado y motivo
-- [ ] Usuarios semilla con bcrypt (upsert por username)
-- [ ] Script `npm run seed` que imprime el resumen → commit `feat(load): carga idempotente del CSV con resumen`
-- [ ] Verificación: correr el seed dos veces, mismos conteos; consultas SQL de los conteos
+- [x] `LoadService`: parseo con `csv-parse`, normalización, validación por fila (reglas de la sección 5 del análisis), upserts idempotentes en una transacción, `raw_productos` con estado y motivo
+- [x] Usuarios semilla con bcrypt (se crean si no existen, I10)
+- [x] Script `npm run seed` que imprime el resumen → commit `feat(load): carga idempotente del CSV con resumen`
+- [x] Verificación: correr el seed dos veces, mismos conteos; consultas SQL de los conteos
 
 **Criterios de aceptación HU-01**
-- [ ] #1 Categoría → subcategorías; subcategoría → productos y su categoría (FK en BD)
-- [ ] #2 Un producto tiene exactamente una subcategoría (FK `NOT NULL`)
-- [ ] #3 Las 120 filas quedan en `raw_productos` tal como vienen
-- [ ] #4 Resumen: `categorías=5, subcategorías=17, productos=108, rechazados=11, duplicados=1, filas_origen=120`
-- [ ] #5 La segunda ejecución no duplica nada
-- [ ] #6 Existen admin@prueba.local y manager@prueba.local
+- [x] #1 Categoría → subcategorías; subcategoría → productos y su categoría (FK en BD)
+- [x] #2 Un producto tiene exactamente una subcategoría (FK `NOT NULL`)
+- [x] #3 Las 120 filas quedan en `raw_productos` tal como vienen
+- [x] #4 Resumen: `categorías=5, subcategorías=17, productos=108, rechazados=11, duplicados=1, filas_origen=120`
+- [x] #5 La segunda ejecución no duplica nada
+- [x] #6 Existen admin@prueba.local y manager@prueba.local
 
 ## F2 · HU-03 Autenticación (14:30 – 15:45)
 
@@ -103,7 +103,7 @@
 ## F5 · Extras (20:15 – 21:00)
 
 - [ ] HU-E2 `/health` con `SELECT 1` (si no se hizo en F3); servicio `api` en compose con healthcheck **solo si** no rompe el arranque local (si no, healthcheck documentado)
-- [ ] HU-E1 Jest: `ProductsService` (campos obligatorios, subcategoría de otra categoría, UPC duplicado → 409), `AuthService` (login OK/KO), `RolesGuard` (manager → 403); validador de filas del CSV
+- [ ] HU-E1 Jest (ya hay 20 tests de la carga: validador de filas y plan contra el CSV real): `ProductsService` (campos obligatorios, subcategoría de otra categoría, UPC duplicado → 409), `AuthService` (login OK/KO), `RolesGuard` (manager → 403); validador de filas del CSV
 - [ ] HU-E3 ya cubierta en F4
 
 ## F6 · Cierre (21:00 – 22:30)

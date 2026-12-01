@@ -19,9 +19,20 @@ Aplicación full-stack para administrar un catálogo de productos UPC:
 ## Arranque rápido (en construcción)
 
 ```bash
-docker compose up -d        # PostgreSQL; esperar a que aparezca (healthy) en "docker compose ps"
-# API y front: pendiente (fases F1–F4)
+# 1. Base de datos
+docker compose up -d        # esperar a que aparezca (healthy) en "docker compose ps"
+
+# 2. API: dependencias, migraciones y carga inicial del CSV
+cd api
+npm install                 # también genera el cliente de Prisma
+npm run db:migrate
+npm run seed
+# → Carga finalizada: categorías=5, subcategorías=17, productos=108, rechazados=11, duplicados=1, filas_origen=120
+
+# Front: pendiente (fase F4)
 ```
+
+La carga es **idempotente**: se puede ejecutar varias veces sin duplicar datos. Las 120 filas del CSV quedan en la tabla `raw_productos`, cada una con su estado (`loaded` / `rejected` / `duplicate`) y el motivo del rechazo; el detalle se imprime al ejecutar `npm run seed`.
 
 El archivo `.env` de la raíz se incluye a propósito en el repositorio (lo exige el enunciado); contiene solo credenciales locales de prueba.
 
