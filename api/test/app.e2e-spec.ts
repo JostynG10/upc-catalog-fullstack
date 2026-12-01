@@ -2,7 +2,8 @@
  * Pruebas e2e contra la base de datos real (la del .env). Requisitos:
  *   docker compose up -d && npm run db:migrate && npm run seed
  * Ejecutar: npm run test:e2e
- * El test crea un producto con un UPC reservado y lo elimina al terminar.
+ * El test crea un producto con un UPC reservado y lo elimina al terminar. El test de recarga
+ * (B-01) edita temporalmente el UPC de un producto cargado y lo restaura al terminar.
  */
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -10,9 +11,12 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { LoadService } from '../src/load/load.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 const TEST_UPC = '999000000001';
+/** UPC temporal para el test de recarga (B-01). */
+const EDITED_UPC = '999000000002';
 
 interface ProductBody {
   id: number;
@@ -201,5 +205,51 @@ describe('API (e2e)', () => {
       .get(`/products/${product.id}`)
       .set('Authorization', auth)
       .expect(404);
+  });
+
+  it('recargar el CSV no duplica un producto cuyo UPC se editó desde la API (B-01)', async () => {
+    const prisma = app.get(PrismaService);
+    const server = app.getHttpServer();
+    const auth = `Bearer ${adminToken}`;
+
+    // Producto cargado desde la línea 2 del CSV (Id 1).
+    const raw = await prisma.rawProducto.findUniqueOrThrow({
+      where: { lineNumber: 2 },
+      select: { productId: true },
+    });
+    const productId = raw.productId as number;
+    const original = await prisma.product.findUniqueOrThrow({
+      where: { id: productId },
+      select: { upcCode: true },
+    });
+    const countBefore = await prisma.product.count();
+
+    try {
+      await request(server)
+        .patch(`/products/${productId}`)
+        .set('Authorization', auth)
+        .send({ upcCode: EDITED_UPC })
+        .expect(200);
+
+      await app.get(LoadService).run();
+
+      expect(await prisma.product.count()).toBe(countBefore);
+      expect(
+        await prisma.product.count({ where: { upcCode: original.upcCode } }),
+      ).toBe(0);
+      const edited = await prisma.product.findUniqueOrThrow({
+        where: { id: productId },
+      });
+      expect(edited.upcCode).toBe(EDITED_UPC);
+      const rawAfter = await prisma.rawProducto.findUniqueOrThrow({
+        where: { lineNumber: 2 },
+      });
+      expect(rawAfter.productId).toBe(productId);
+    } finally {
+      await prisma.product.update({
+        where: { id: productId },
+        data: { upcCode: original.upcCode },
+      });
+    }
   });
 });

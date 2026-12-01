@@ -42,9 +42,10 @@ export interface LoadSummary {
 }
 
 /**
- * Carga inicial del CSV (HU-01). Idempotente: categorías, subcategorías y productos se
- * insertan solo si no existen (no se sobrescriben cambios hechos después desde la API),
- * y raw_productos se actualiza por número de línea. Todo ocurre en una transacción.
+ * Carga inicial del CSV (HU-01). Idempotente: categorías y subcategorías se insertan solo si
+ * no existen; un producto se crea solo la PRIMERA vez que se carga su línea del CSV (B-01),
+ * así que la recarga no pisa ni duplica productos editados ni revive los borrados.
+ * raw_productos se actualiza por número de línea. Todo ocurre en una transacción.
  */
 @Injectable()
 export class LoadService {
@@ -111,9 +112,23 @@ export class LoadService {
     tx: Prisma.TransactionClient,
     plan: LoadPlan,
   ): Promise<void> {
+    // B-01: la identidad estable de una fila del CSV es su línea, no su UPC (que es editable).
+    // Si la línea ya se cargó en una ejecución anterior, NO se vuelve a crear el producto:
+    // se respetan los UPC editados y los productos borrados desde la API (productId = null).
+    const previouslyLoaded = new Map(
+      (
+        await tx.rawProducto.findMany({
+          where: { loadStatus: 'loaded' },
+          select: { lineNumber: true, productId: true },
+        })
+      ).map((raw) => [raw.lineNumber, raw.productId]),
+    );
+
     for (const row of plan.rows) {
       let productId: number | null = null;
-      if (row.product) {
+      if (row.product && previouslyLoaded.has(row.lineNumber)) {
+        productId = previouslyLoaded.get(row.lineNumber) ?? null;
+      } else if (row.product) {
         // La categoría no se guarda en el producto: se deriva de su subcategoría.
         const product = row.product;
         const saved = await tx.product.upsert({
