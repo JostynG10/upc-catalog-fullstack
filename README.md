@@ -221,6 +221,7 @@ Carga finalizada: categorías=5, subcategorías=17, productos=108, rechazados=11
 
 - **No se pierde ningún registro:** las **120 filas** del CSV se guardan tal como vienen (línea literal incluida) en la tabla `raw_productos`, cada una con su estado (`loaded`, `rejected` o `duplicate`) y el motivo. Al catálogo solo pasan las filas válidas.
 - **Idempotente:** se puede ejecutar varias veces sin duplicar nada. Cada línea del CSV crea su producto **solo la primera vez**: una recarga no sobrescribe los cambios hechos desde la aplicación (ni siquiera un UPC editado) ni vuelve a crear los productos eliminados.
+- **Qué significan los conteos del resumen (también en una recarga):** describen lo que el CSV aporta al catálogo, no las inserciones de esa ejecución. `productos=108` son las filas válidas del archivo; `rechazados` y `duplicados` son las filas que no pasan al catálogo, y `filas_origen` es el total de líneas. En una recarga el resumen es idéntico aunque no se inserte nada nuevo (ni se recreen los productos editados o eliminados desde la aplicación).
 - **También crea los usuarios** `admin@prueba.local` y `manager@prueba.local` (contraseñas con hash bcrypt).
 - **Alternativa por HTTP:** `POST /load` (sin token, como pide el enunciado). Está **desactivado por defecto**: se activa con `ENABLE_LOAD_ENDPOINT=true` en el `.env`.
 
