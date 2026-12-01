@@ -115,7 +115,7 @@ Política por fila (detalle en [`ia/planes/00-analisis-inicial.md`](ia/planes/00
 | `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_PORT` | `productos_upc` / `prueba` / `prueba123` / `5432` | docker-compose |
 | `DATABASE_URL` | `postgresql://prueba:prueba123@localhost:5432/productos_upc` | API (Prisma) |
 | `API_PORT` | `3000` | Puerto de la API |
-| `JWT_SECRET` | `cambia-este-secreto` | Firma HS256 de los tokens. Solo lo conoce la API |
+| `JWT_SECRET` | 128 caracteres hex (64 bytes aleatorios, generados con `node:crypto`) | Firma HS256 de los tokens. Solo lo conoce la API. Es de prueba; en producción iría en un gestor de secretos |
 | `JWT_EXPIRES_IN` | `8h` | Vigencia del token |
 | `CORS_ORIGIN` | `http://localhost:3001` | Orígenes permitidos (separados por coma) |
 | `ENABLE_LOAD_ENDPOINT` | `false` | Habilita `POST /load` |
