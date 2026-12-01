@@ -36,8 +36,8 @@
 
 - [x] Prisma 6.19.3 (I3): instalar, `schema.prisma` con `Category`, `Subcategory`, `Product`, `User` (enum `Role`), `RawProducto` (enum `LoadStatus`)
 - [x] Migración inicial + `CHECK` del UPC (y fechas y mayúsculas, I5) añadidos a mano → commit `feat(db): modelo inicial con migraciones Prisma`
-- [ ] Config: `@nestjs/config` con validación del `.env` (Joi o class-validator) → commit `feat(config): validar variables de entorno`
-- [ ] `PrismaModule`/`PrismaService` global
+- [x] Config: `@nestjs/config` 4 con validación Joi del `.env` → commit `feat(config): validar variables de entorno`
+- [x] `PrismaModule`/`PrismaService` global
 - [ ] `LoadService`: parseo con `csv-parse`, normalización, validación por fila (reglas de la sección 5 del análisis), upserts idempotentes en una transacción, `raw_productos` con estado y motivo
 - [ ] Usuarios semilla con bcrypt (upsert por username)
 - [ ] Script `npm run seed` que imprime el resumen → commit `feat(load): carga idempotente del CSV con resumen`

@@ -46,3 +46,10 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **Problemas:** `prisma.config.ts` en la raíz de api/ desplazaba la salida a `dist/src/` → se excluye en `tsconfig.build.json`. Vulnerabilidades de npm audit solo en la CLI de Prisma (I3).
 - **Commit:** `feat(db): modelo inicial con migraciones Prisma`
 - **Siguiente paso exacto:** `ConfigModule` global con validación Joi del .env (`envFilePath: '../.env'`) y `PrismaModule`/`PrismaService` global → commit `feat(config): validar variables de entorno`.
+
+## 2026-12-01 12:50–12:52 · F1 · Configuración y Prisma en Nest
+- **Hecho:** `ConfigModule` global que lee `../.env` (ruta resuelta desde `__dirname`, funciona en src/ y dist/) con validación Joi (`src/config/env.validation.ts`). `PrismaModule` global con `PrismaService`. `main.ts` usa `API_PORT` y shutdown hooks.
+- **Verificación:** `node dist/main` → arranca y `GET /` responde 200. Con `JWT_SECRET=corto DATABASE_URL=nope` → no arranca: "Config validation error: DATABASE_URL must be a valid uri… JWT_SECRET length must be at least 16".
+- **Problemas:** `@nestjs/config` 12 no acepta opciones de Joi → se fija la 4.0.4 (I7).
+- **Commit:** `feat(config): validar variables de entorno y registrar Prisma`
+- **Siguiente paso exacto:** `LoadModule` en `src/load/`: `csv-row.validator.ts` (función pura por fila, reglas de la sección 5 del análisis), `load.service.ts` (parseo con csv-parse, transacción idempotente, usuarios semilla con bcrypt, resumen) y `src/seed.ts` (contexto standalone) + script `npm run seed`.

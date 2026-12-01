@@ -17,7 +17,7 @@ Prueba técnica full-stack: **Catálogo de Productos UPC**. Plazo: **2026-12-01,
 ## Comandos
 ```bash
 docker compose up -d && docker compose ps     # BD (healthy)
-cd api && npm install && npx prisma migrate deploy && npm run seed && npm run start:dev
+cd api && npm install && npm run db:migrate && npm run seed && npm run start:dev   # npm install ejecuta prisma generate
 cd web && npm install && npm run dev          # http://localhost:3001
 ```
 (Actualiza esta sección cuando cambien los scripts.)

@@ -1,8 +1,15 @@
+import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
-async function bootstrap() {
+async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
-  await app.listen(process.env.PORT ?? 3000);
+  app.enableShutdownHooks();
+
+  const port = app.get(ConfigService).getOrThrow<number>('API_PORT');
+  await app.listen(port);
+  Logger.log(`API escuchando en http://localhost:${port}`, 'Bootstrap');
 }
-bootstrap();
+
+void bootstrap();
