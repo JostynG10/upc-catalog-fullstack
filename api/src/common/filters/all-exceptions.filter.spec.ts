@@ -58,4 +58,37 @@ describe('AllExceptionsFilter', () => {
     expect(body.message).not.toContain('SELECT');
     expect(JSON.stringify(error.mock.calls)).toContain('SELECT');
   });
+
+  it('respeta los 4xx de http-errors: 413 de body-parser con mensaje fijo (B-02)', () => {
+    const { host, status, json } = hostFor('/auth/login');
+    const payloadTooLarge = Object.assign(
+      new Error('request entity too large'),
+      { status: 413, statusCode: 413, expose: true, type: 'entity.too.large' },
+    );
+    filter.catch(payloadTooLarge, host);
+
+    expect(status).toHaveBeenCalledWith(413);
+    expect((json.mock.calls as unknown[][])[0][0]).toMatchObject({
+      statusCode: 413,
+      error: 'Payload Too Large',
+      message: 'El cuerpo de la petición es demasiado grande',
+    });
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('otro 4xx de http-errors conserva su código; un status 5xx sigue siendo 500 genérico', () => {
+    const unsupported = hostFor('/products');
+    filter.catch(
+      Object.assign(new Error('x'), { status: 415 }),
+      unsupported.host,
+    );
+    expect(unsupported.status).toHaveBeenCalledWith(415);
+
+    const serverSide = hostFor('/products');
+    filter.catch(
+      Object.assign(new Error('boom'), { status: 503 }),
+      serverSide.host,
+    );
+    expect(serverSide.status).toHaveBeenCalledWith(500);
+  });
 });

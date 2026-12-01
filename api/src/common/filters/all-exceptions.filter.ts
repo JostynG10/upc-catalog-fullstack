@@ -24,6 +24,24 @@ export interface ErrorResponseBody {
   path: string;
 }
 
+/** Mensajes fijos para los 4xx de http-errors (B-02). */
+const CLIENT_ERROR_MESSAGES: Record<number, string> = {
+  400: 'El cuerpo de la petición no es válido',
+  413: 'El cuerpo de la petición es demasiado grande',
+  415: 'El tipo de contenido de la petición no está soportado',
+};
+
+/** Código 4xx de un error de http-errors (status/statusCode numérico), o null. */
+function httpErrorClientStatus(exception: unknown): number | null {
+  if (typeof exception !== 'object' || exception === null) return null;
+  const { status, statusCode } = exception as {
+    status?: unknown;
+    statusCode?: unknown;
+  };
+  const code = typeof status === 'number' ? status : statusCode;
+  return typeof code === 'number' && code >= 400 && code < 500 ? code : null;
+}
+
 const INTERNAL_ERROR_MESSAGE =
   'Ocurrió un error inesperado. Si persiste, contacte a soporte indicando el errorId.';
 
@@ -105,6 +123,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     }
 
+    // B-02: errores 4xx de http-errors que no son HttpException (los lanza body-parser antes
+    // de llegar a Nest, p. ej. 413 "request entity too large"). Son errores del cliente, no
+    // del servidor: se respeta su código con un mensaje fijo (nunca el texto interno).
+    const clientStatus = httpErrorClientStatus(exception);
+    if (clientStatus !== null) {
+      return {
+        status: clientStatus,
+        message:
+          CLIENT_ERROR_MESSAGES[clientStatus] ?? 'La petición no es válida',
+      };
+    }
+
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       message: INTERNAL_ERROR_MESSAGE,
@@ -119,6 +149,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       404: 'Not Found',
       405: 'Method Not Allowed',
       409: 'Conflict',
+      413: 'Payload Too Large',
+      415: 'Unsupported Media Type',
+      429: 'Too Many Requests',
       500: 'Internal Server Error',
       503: 'Service Unavailable',
     };
