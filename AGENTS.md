@@ -1,0 +1,49 @@
+# AGENTS.md — Instrucciones para cualquier agente (Claude, Codex, Cursor, Copilot)
+
+Prueba técnica full-stack: **Catálogo de Productos UPC**. Plazo: **2026-12-01, 22:30 hora Colombia (congelar código)**; entrega a las 23:00 COL (22:00 SV).
+
+## Antes de tocar código (en este orden)
+1. `ia/bitacora.md` → última entrada: estado actual y **siguiente paso exacto**.
+2. `ia/planes/01-plan-implementacion.md` → fases con checkboxes; marca `[x]` al terminar.
+3. `ia/planes/00-analisis-inicial.md` → **fuente de verdad** de las decisiones (D1–D14), el modelo de datos y la política de carga del CSV. No cambies una decisión sin consultarlo con el humano.
+4. `ia/decisiones.md` → qué propuso la IA y qué se aceptó, modificó o descartó.
+
+## Stack
+- `api/`: NestJS + TypeScript + Prisma, puerto **3000**.
+- `web/`: Next.js (App Router) + TypeScript, puerto **3001**.
+- PostgreSQL 16 con el `docker-compose.yml` de la raíz (se puede extender, no reemplazar).
+- Un **único `.env` en la raíz** (versionado a propósito). La API y el front lo leen desde `../.env`.
+
+## Comandos
+```bash
+docker compose up -d && docker compose ps     # BD (healthy)
+cd api && npm install && npx prisma migrate deploy && npm run seed && npm run start:dev
+cd web && npm install && npm run dev          # http://localhost:3001
+```
+(Actualiza esta sección cuando cambien los scripts.)
+
+## Estructura
+```
+api/      NestJS: módulos auth, users, categories, products, load, health, prisma, common
+web/      Next.js: app/ (login, products), lib/api.ts (cliente HTTP centralizado)
+data/     productos.csv (entrada oficial, no modificar)
+ia/       documentación de uso de IA (obligatoria): README, planes/, prompts/, bitacora, decisiones
+```
+
+## Convenciones
+- Código y nombres en inglés. Comentarios, documentación y mensajes al usuario en español.
+- API: DTOs con `class-validator`; `ValidationPipe` global (whitelist + forbidNonWhitelisted; el campo `token` del body se descarta antes de validar); filtro global de excepciones con `errorId`; nunca se expone el detalle técnico.
+- Fechas siempre en `YYYY-MM-DDTHH:mm:ssZ` (UTC, sin milisegundos).
+- Auth: `Authorization: Bearer` en todo; `X-Jwt-Secret` se acepta y se ignora; roles `admin` (CRUD) y `manager` (solo GET → 403 al escribir).
+- Front: todo pasa por el cliente HTTP centralizado; el 401 redirige a `/login` y el 403 muestra un mensaje; estados de carga y error en cada pantalla.
+
+## Commits
+- Conventional Commits **en español**: `feat(auth): ...`, `fix(web): ...`, `docs(ia): ...`, `chore: ...`, `test: ...`.
+- Commits pequeños, uno por paso funcional. **Nunca hagas commit de código que no compile** (`npm run build` en api/web).
+- El agente hace el commit; el humano hace el push.
+- Antes de cada commit relevante, actualiza `ia/bitacora.md` (hora, qué se hizo, problemas, siguiente paso) y los checkboxes del plan.
+- Si el humano corrige o rechaza algo, añade una fila a `ia/decisiones.md`.
+
+## Verificación
+No des nada por hecho: ejecuta build, migraciones, seed y curl a los endpoints, y registra el resultado.
+Resumen esperado del seed: `categorías=5, subcategorías=17, productos=108, rechazados=11, duplicados=1, filas_origen=120`.

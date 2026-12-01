@@ -1,0 +1,121 @@
+# Plan de implementación — Catálogo de Productos UPC
+
+> Fuente de verdad de las decisiones: [`00-analisis-inicial.md`](./00-analisis-inicial.md) (D1–D14).
+> Estado vivo: este archivo (checkboxes) + [`../bitacora.md`](../bitacora.md).
+> Horas en hora Colombia (UTC-5). **Congelar código: 22:30. Entrega: 23:00.**
+> Regla: si una fase se atrasa más de 30 min, se avisa y se propone qué recortar. HU-01..04 antes que cualquier extra.
+
+## Decisiones técnicas de implementación (complementan D1–D14)
+
+| # | Decisión |
+|---|---|
+| T1 | Dos proyectos npm independientes: `api/` (NestJS, puerto 3000) y `web/` (Next.js App Router, puerto 3001). Sin workspaces, para que arrancar sea simple. |
+| T2 | ORM: Prisma. Se usa la última versión estable que funcione sin fricción con NestJS. Si Prisma 7 exige driver adapters o una configuración que complique, se fija Prisma 6 y se documenta. |
+| T3 | `CHECK (upc_code ~ '^[0-9]{12}$')` y otras restricciones que Prisma no modela se añaden a mano en el `migration.sql` generado. |
+| T4 | Fechas con `@db.Timestamptz(0)` y serialización centralizada a `YYYY-MM-DDTHH:mm:ssZ`. |
+| T5 | La carga es un script CLI (`npm run seed` en `api/`) que reutiliza un `LoadService` de Nest (contexto de aplicación standalone). `POST /load` solo existe si `ENABLE_LOAD_ENDPOINT=true`. |
+| T6 | CORS: origen `CORS_ORIGIN` y `allowedHeaders` que incluye `X-Jwt-Secret`; si no, el preflight de un cliente que envía ese header (D3) fallaría. |
+| T7 | `GET /products/:id/delete` responde **405** con un mensaje que indica usar `DELETE /products/:id` (D8). Es más explícito que un 404. |
+| T8 | El campo `token` del body se elimina antes de validar (con un interceptor o middleware), así `forbidNonWhitelisted` no responde 400 por él (D7). |
+
+---
+
+## F0 · Setup (12:10 – 12:40)
+
+- [x] Leer análisis, PDF, CSV, compose, `.env.example`, README del paquete
+- [x] Escribir este plan
+- [x] `.gitignore`, `.env` (con `JWT_EXPIRES_IN=8h`, `CORS_ORIGIN`, `ENABLE_LOAD_ENDPOINT=false`, variables del front)
+- [x] `AGENTS.md`, `CLAUDE.md`, `ia/README.md`, `ia/bitacora.md`, `ia/decisiones.md`, `ia/prompts/01-arranque.md`, README raíz provisional
+- [x] Commit `chore: estructura inicial del repositorio y documentación de IA`
+- [ ] `api/` con Nest CLI → commit `chore(api): crear proyecto NestJS`
+- [ ] `web/` con create-next-app (TS, ESLint, App Router, puerto 3001) → commit `chore(web): crear proyecto Next.js`
+- [ ] `docker compose up -d` y verificar `(healthy)` + `select 1`
+- [ ] Bitácora con el siguiente paso → el usuario hace push
+
+## F1 · HU-01 Modelo y carga (12:40 – 14:30)
+
+- [ ] Prisma: instalar, `schema.prisma` con `Category`, `Subcategory`, `Product`, `User` (enum `Role`), `RawProducto` (enum `LoadStatus`)
+- [ ] Migración inicial + `CHECK` del UPC añadido a mano → commit `feat(db): modelo inicial con migraciones Prisma`
+- [ ] Config: `@nestjs/config` con validación del `.env` (Joi o class-validator) → commit `feat(config): validar variables de entorno`
+- [ ] `PrismaModule`/`PrismaService` global
+- [ ] `LoadService`: parseo con `csv-parse`, normalización, validación por fila (reglas de la sección 5 del análisis), upserts idempotentes en una transacción, `raw_productos` con estado y motivo
+- [ ] Usuarios semilla con bcrypt (upsert por username)
+- [ ] Script `npm run seed` que imprime el resumen → commit `feat(load): carga idempotente del CSV con resumen`
+- [ ] Verificación: correr el seed dos veces, mismos conteos; consultas SQL de los conteos
+
+**Criterios de aceptación HU-01**
+- [ ] #1 Categoría → subcategorías; subcategoría → productos y su categoría (FK en BD)
+- [ ] #2 Un producto tiene exactamente una subcategoría (FK `NOT NULL`)
+- [ ] #3 Las 120 filas quedan en `raw_productos` tal como vienen
+- [ ] #4 Resumen: `categorías=5, subcategorías=17, productos=108, rechazados=11, duplicados=1, filas_origen=120`
+- [ ] #5 La segunda ejecución no duplica nada
+- [ ] #6 Existen admin@prueba.local y manager@prueba.local
+
+## F2 · HU-03 Autenticación (14:30 – 15:45)
+
+- [ ] `UsersModule` (buscar por username)
+- [ ] `AuthModule`: `POST /auth/login` (body) y `GET /auth/login` (deprecated, header `Deprecation: true`), JWT HS256 con `sub`, `username` y `role`, que expira según `JWT_EXPIRES_IN`
+- [ ] Mensaje único de 401: "Usuario o contraseña inválidos" (D6)
+- [ ] `JwtAuthGuard` global + decorador `@Public()`; `RolesGuard` + `@Roles()`
+- [ ] Ignorar `X-Jwt-Secret` (D3) y quitar `token` del body (T8)
+- [ ] Commits `feat(auth): ...` por cada paso
+- [ ] Verificación con curl: login OK, login KO (401), petición sin token (401), token manipulado (401)
+
+**Criterios HU-03**
+- [ ] #1 Login devuelve `{ accessToken }` HS256 con el rol
+- [ ] #2 Credenciales inválidas → 401 (mensaje genérico, desviación documentada)
+- [ ] #3 Sin token o con token inválido → 401
+- [ ] #5 Manager escribe → 403
+
+## F3 · HU-02/HU-04 API (15:45 – 17:15)
+
+- [ ] Filtro global de excepciones con `errorId` + log (D9); mapeo de errores Prisma (P2002 → 409, P2025 → 404)
+- [ ] `ValidationPipe` global (whitelist, forbidNonWhitelisted, transform)
+- [ ] `CategoriesModule`: `GET /categories`, `GET /categories/:code/subcategories`
+- [ ] `ProductsModule`: listado (con categoría y subcategoría), detalle, crear, PUT/PATCH, DELETE, 405 en `GET /:id/delete`
+- [ ] DTOs: `upcCode` (12 dígitos, `trim`), `categoryCode` y `subCategoryCode` obligatorios en mayúsculas, `upcDescription` opcional; se valida que la subcategoría pertenezca a la categoría (400)
+- [ ] La auditoría la fija el servidor (D11); se ignoran los campos de auditoría que envíe el cliente
+- [ ] Respuesta con fechas `YYYY-MM-DDTHH:mm:ssZ`
+- [ ] `/health` (HU-E2) si cabe aquí sin coste (10 min)
+- [ ] Verificación con curl de cada código: 200/201/204, 400, 401, 403, 404, 405, 409
+
+**Criterios HU-02 (API) / HU-04 (API)**
+- [ ] HU-02 #2 detalle · #3 404 · #4 400 por campo · #5 409 · #10 500 con `errorId` (sin detalle técnico)
+- [ ] HU-04 #4 manager → 403 en POST/PUT/PATCH/DELETE
+
+## F4 · Front (17:15 – 20:15)
+
+- [ ] Cliente HTTP centralizado (`lib/api.ts`): `Authorization: Bearer`, manejo de 401 (limpia la sesión y redirige a `/login`) y 403 (mensaje)
+- [ ] Sesión: token en localStorage (D13), contexto con el usuario y el rol decodificados del JWT
+- [ ] `/login` (POST), logout
+- [ ] `/products`: tabla (descripción, UPC, categoría, subcategoría, alta, modificación), estados de carga, error y vacío
+- [ ] `/products/[id]`: detalle completo
+- [ ] `/products/new` y `/products/[id]/edit`: formulario con validación en el cliente, select dependiente (HU-E3: al cambiar la categoría se recargan las subcategorías y se limpia la selección), auditoría de solo lectura, aviso rápido de UPC duplicado contra el listado ya cargado (D10) y 409 como garantía
+- [ ] Eliminar con confirmación y refrescar el listado
+- [ ] UI por rol: el manager no ve crear, editar ni eliminar
+- [ ] Commits `feat(web): ...` por pantalla
+
+**Criterios Front**
+- [ ] HU-02 #1 tabla · #4 validación en el front · #6 selects · #7 confirmación + listado actualizado · #8 confirmación al eliminar
+- [ ] HU-03 #4 token persistido · #6 logout
+- [ ] HU-04 #1–#3 listado y detalle como manager, sin acciones de escritura
+
+## F5 · Extras (20:15 – 21:00)
+
+- [ ] HU-E2 `/health` con `SELECT 1` (si no se hizo en F3); servicio `api` en compose con healthcheck **solo si** no rompe el arranque local (si no, healthcheck documentado)
+- [ ] HU-E1 Jest: `ProductsService` (campos obligatorios, subcategoría de otra categoría, UPC duplicado → 409), `AuthService` (login OK/KO), `RolesGuard` (manager → 403); validador de filas del CSV
+- [ ] HU-E3 ya cubierta en F4
+
+## F6 · Cierre (21:00 – 22:30)
+
+- [ ] README final: requisitos, levantar BD/API/front, carga, variables, credenciales, ejemplo de login con curl, endpoints, **Supuestos y decisiones** (D1–D14 resumidas)
+- [ ] `ia/` completa: README, prompts, decisiones, bitácora
+- [ ] Prueba en limpio: `docker compose down -v` → levantar todo siguiendo solo el README
+- [ ] **22:30 congelar.** El usuario hace push final antes de las 22:45
+
+## Plan de recorte (si hay atraso)
+
+1. Quitar el servicio `api` de compose (dejar `/health` sin healthcheck en compose)
+2. Reducir los tests a auth y roles
+3. Quitar `POST /load` (el CLI basta)
+4. Simplificar el estilo del front (HTML semántico + CSS mínimo)
