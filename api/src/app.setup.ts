@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import type { Express } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { StripBodyTokenInterceptor } from './common/interceptors/strip-body-token.interceptor';
@@ -10,6 +11,11 @@ import { createValidationPipe } from './common/pipes/validation.pipe';
  */
 export function configureApp(app: INestApplication): void {
   const config = app.get(ConfigService);
+
+  // B-10: no delatar el framework en cada respuesta (X-Powered-By: Express).
+  // La app usa @nestjs/platform-express, así que la instancia subyacente es Express.
+  const express = app.getHttpAdapter().getInstance() as Express;
+  express.disable('x-powered-by');
 
   // D12 / T6: solo el origen del front. X-Jwt-Secret se permite (y la API lo ignora, D3)
   // para que el preflight de un cliente que lo envíe no falle.

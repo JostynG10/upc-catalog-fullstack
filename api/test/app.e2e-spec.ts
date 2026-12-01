@@ -60,10 +60,13 @@ describe('API (e2e)', () => {
     await app.close();
   });
 
-  it('GET /health responde ok con la BD arriba', () =>
+  it('GET /health responde ok con la BD arriba y sin X-Powered-By (B-10)', () =>
     request(app.getHttpServer())
       .get('/health')
       .expect(200)
+      .expect((res) => {
+        expect(res.headers['x-powered-by']).toBeUndefined();
+      })
       .expect((res) => {
         expect(res.body).toMatchObject({ status: 'ok', database: 'up' });
       }));
