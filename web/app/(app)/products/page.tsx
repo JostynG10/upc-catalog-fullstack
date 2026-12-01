@@ -8,7 +8,7 @@ import { api, describeError } from "@/lib/api";
 import { takeFlash } from "@/lib/flash";
 import { formatUtc } from "@/lib/format";
 import type { Product } from "@/lib/types";
-import { useDeleteProduct } from "@/lib/use-delete-product";
+import { useDeleteProduct, type DeleteOutcome } from "@/lib/use-delete-product";
 import { useSession } from "@/lib/use-session";
 
 type LoadState =
@@ -42,19 +42,25 @@ export default function ProductsPage() {
     if (message) queueMicrotask(() => setNotice(message));
   }, []);
 
-  const onDeleted = useCallback((deleted: Product) => {
-    setState((current) =>
-      current.status === "success"
-        ? {
-            status: "success",
-            products: current.products.filter((p) => p.id !== deleted.id),
-          }
-        : current,
-    );
-    setNotice(
-      `Producto ${deleted.upcCode} eliminado${deleted.upcDescription ? ` (${deleted.upcDescription})` : ""}.`,
-    );
-  }, []);
+  const onDeleted = useCallback(
+    (deleted: Product, { alreadyDeleted }: DeleteOutcome) => {
+      setState((current) =>
+        current.status === "success"
+          ? {
+              status: "success",
+              products: current.products.filter((p) => p.id !== deleted.id),
+            }
+          : current,
+      );
+      const label = `${deleted.upcCode}${deleted.upcDescription ? ` (${deleted.upcDescription})` : ""}`;
+      setNotice(
+        alreadyDeleted
+          ? `El producto ${label} ya había sido eliminado; se quitó del listado.`
+          : `Producto ${label} eliminado.`,
+      );
+    },
+    [],
+  );
   const deletion = useDeleteProduct(onDeleted);
 
   const filtered = useMemo(() => {

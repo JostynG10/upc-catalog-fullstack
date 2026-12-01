@@ -9,7 +9,7 @@ import { api, ApiError, describeError } from "@/lib/api";
 import { setFlash } from "@/lib/flash";
 import { formatUtc } from "@/lib/format";
 import type { Product } from "@/lib/types";
-import { useDeleteProduct } from "@/lib/use-delete-product";
+import { useDeleteProduct, type DeleteOutcome } from "@/lib/use-delete-product";
 import { useSession } from "@/lib/use-session";
 
 type LoadState =
@@ -51,8 +51,12 @@ export function ProductDetail() {
   }, [id]);
 
   const onDeleted = useCallback(
-    (product: Product) => {
-      setFlash(`Producto ${product.upcCode} eliminado.`);
+    (product: Product, { alreadyDeleted }: DeleteOutcome) => {
+      setFlash(
+        alreadyDeleted
+          ? `El producto ${product.upcCode} ya había sido eliminado.`
+          : `Producto ${product.upcCode} eliminado.`,
+      );
       router.push("/products");
     },
     [router],
@@ -117,7 +121,9 @@ export function ProductDetail() {
               {current.product.upcCode}
             </Field>
             <Field label="Categoría">{current.product.categoryCode}</Field>
-            <Field label="Subcategoría">{current.product.subCategoryCode}</Field>
+            <Field label="Subcategoría">
+              {current.product.subCategoryCode}
+            </Field>
             <Field label="Fecha de alta" mono>
               {formatUtc(current.product.dateAdded)}
             </Field>
