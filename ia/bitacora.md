@@ -34,3 +34,8 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
   1. En `api/`: `npm i @prisma/client @nestjs/config class-validator class-transformer bcrypt csv-parse` y `npm i -D prisma @types/bcrypt`. Revisar si Prisma 7 exige driver adapter o `prisma.config.ts`; si complica, fijar Prisma 6 (T2).
   2. `npx prisma init` → `schema.prisma` con `Category`, `Subcategory`, `Product`, `User` (enum `Role`), `RawProducto` (enum `LoadStatus`), según la sección 4 del análisis. Que `DATABASE_URL` se lea del `.env` de la raíz.
   3. `npx prisma migrate dev --name init --create-only`, añadir a mano el `CHECK` del UPC en `migration.sql` y aplicar → commit `feat(db): modelo inicial con migraciones Prisma`.
+
+## 2026-12-01 12:46 · F0 · Finales de línea
+- **Hecho:** el candidato hizo push de F0 y pidió eliminar el aviso de conversión LF → CRLF. Añadí `.gitattributes` con `* text=auto eol=lf` y los binarios (PDF, imágenes) marcados como `binary`. `git add --renormalize .` no modificó ningún archivo (el índice ya estaba en LF) y `git add` ya no muestra el aviso.
+- **Commit:** `chore: forzar finales de línea LF con .gitattributes`
+- **Siguiente paso exacto:** F1 · HU-01, sin cambios respecto a la entrada anterior (instalar Prisma, `schema.prisma`, migración `init` con el `CHECK` del UPC).

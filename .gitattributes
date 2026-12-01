@@ -1,0 +1,10 @@
+# Finales de línea LF en todo el repositorio, sin importar el sistema operativo
+# (evita los avisos de conversión LF → CRLF en Windows y los \r en el CSV y los scripts).
+* text=auto eol=lf
+
+# Archivos binarios: no se tocan
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.woff2 binary
