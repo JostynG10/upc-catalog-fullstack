@@ -4,9 +4,9 @@ import {
   Get,
   Header,
   HttpCode,
+  HttpException,
   HttpStatus,
   Post,
-  Query,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -17,11 +17,14 @@ import { Public } from './decorators/public.decorator';
 import { LoginDto } from './dto/login.dto';
 import type { AuthenticatedUser } from './jwt-payload.interface';
 
+export const LOGIN_VIA_GET_MESSAGE =
+  'Enviar credenciales en la URL no está permitido. Use POST /auth/login con body JSON';
+
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  /** Login recomendado: credenciales en el body JSON (D5). */
+  /** Única forma de autenticarse: credenciales en el body JSON (D5, opción A). */
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
@@ -31,20 +34,18 @@ export class AuthController {
   }
 
   /**
-   * @deprecated Contrato original del enunciado (credenciales en la URL). Se mantiene por
-   * compatibilidad, pero las credenciales quedan en logs, historial y proxies (D5).
-   * Usar `POST /auth/login`.
+   * D5 (opción A): el enunciado pedía `GET /auth/login?username=&password=`. Las credenciales
+   * en la URL quedan en logs, historial y proxies, así que este GET NO autentica: responde 405
+   * indicando la alternativa. No lee ni valida los parámetros (mismo patrón que D8).
    */
   @Public()
   @Get('login')
-  @Header('Cache-Control', 'no-store')
-  loginDeprecated(
-    @Query() dto: LoginDto,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<LoginResponse> {
-    res.setHeader('Deprecation', 'true');
-    res.setHeader('Link', '</auth/login>; rel="successor-version"');
-    return this.authService.login(dto.username, dto.password);
+  rejectLoginViaGet(@Res({ passthrough: true }) res: Response): never {
+    res.setHeader('Allow', 'POST');
+    throw new HttpException(
+      LOGIN_VIA_GET_MESSAGE,
+      HttpStatus.METHOD_NOT_ALLOWED,
+    );
   }
 
   /** Datos del usuario autenticado (lo que lleva el token). */

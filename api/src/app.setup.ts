@@ -20,7 +20,6 @@ export function configureApp(app: INestApplication): void {
       .map((origin) => origin.trim()),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Jwt-Secret'],
-    exposedHeaders: ['Deprecation', 'Link'],
   });
 
   // D7 / T8: descarta el campo `token` del body antes de validar.

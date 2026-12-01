@@ -76,12 +76,30 @@ describe('API (e2e)', () => {
         expect(res.body).toHaveProperty('errorId');
       }));
 
-  it('GET /auth/login (deprecated) funciona y avisa con el header Deprecation', () =>
+  it('GET /auth/login responde 405 con Allow: POST y no devuelve token (D5)', () =>
     request(app.getHttpServer())
       .get('/auth/login')
       .query({ username: 'manager@prueba.local', password: 'Manager123!' })
-      .expect(200)
-      .expect('Deprecation', 'true'));
+      .expect(405)
+      .expect('Allow', 'POST')
+      .expect((res) => {
+        expect(res.body).not.toHaveProperty('accessToken');
+        expect(res.body).toMatchObject({
+          message:
+            'Enviar credenciales en la URL no está permitido. Use POST /auth/login con body JSON',
+        });
+      }));
+
+  it('el token solo en el body no autentica (D7): 401', () =>
+    request(app.getHttpServer())
+      .post('/products')
+      .send({
+        token: adminToken,
+        upcCode: TEST_UPC,
+        categoryCode: 'LAC',
+        subCategoryCode: 'LAC-LEC',
+      })
+      .expect(401));
 
   it('GET /products sin token → 401', () =>
     request(app.getHttpServer()).get('/products').expect(401));
