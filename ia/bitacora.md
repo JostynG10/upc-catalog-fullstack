@@ -63,3 +63,15 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **Problemas:** un heredoc de bash con comillas falló al escribir archivos → se usa la herramienta Write. Una sustitución de sed en AGENTS.md falló por el delimitador `#` → corregida con Edit.
 - **Commit:** `feat(load): carga idempotente del CSV con resumen`
 - **Siguiente paso exacto (F2 · HU-03):** `npm i @nestjs/jwt @nestjs/passport passport passport-jwt` (+ `@types/passport-jwt`). Crear `UsersModule` (`findByUsername`) y `AuthModule`: `POST /auth/login` con `LoginDto`, `GET /auth/login` deprecated (header `Deprecation: true`), JWT HS256 `{ sub, username, role }` con `JWT_EXPIRES_IN`, mensaje único "Usuario o contraseña inválidos". Luego `JwtAuthGuard` global + `@Public()` y `RolesGuard` + `@Roles()`.
+
+## 2026-12-01 13:00–13:16 · F2 · Autenticación (HU-03)
+- **Hecho:** `UsersModule`, `AuthModule` (POST y GET deprecated en `/auth/login`, `GET /auth/me`), JWT HS256 con `{ sub, username, role }` y `JWT_EXPIRES_IN`, `JwtAuthGuard` y `RolesGuard` globales con `@Public()` y `@Roles()`, `@CurrentUser()`. En `main.ts`: CORS restringido con `X-Jwt-Secret` permitido, `ValidationPipe` global e interceptor que descarta `token` del body. Sin Passport (I11).
+- **Verificación con curl (16 casos):**
+  - Login: admin → 200 con token HS256, payload con el rol y exp - iat = 8 h. GET deprecated → 200 con `Deprecation: true` y `Link`.
+  - Errores de login: usuario inexistente y contraseña mala → el mismo 401 "Usuario o contraseña inválidos" y el mismo tiempo (~0,047 s, I12). Falta un campo → 400. Campo extra → 400. Campo `token` en el body → se ignora (200).
+  - `/auth/me` → 401 sin token y con tokens manipulados, firmados con otro secreto (caso X-Jwt-Secret), `alg: none` o expirados; 200 con un token válido.
+  - CORS: preflight desde :3001 con `x-jwt-secret` → permitido; desde otro origen → sin `Access-Control-Allow-Origin`.
+  - `npm test` → 29/29.
+- **Problemas:** TS1272 (los tipos usados en firmas con decoradores requieren `import type` con isolatedModules); tipo `StringValue` de `ms` para `expiresIn`. El 403 se verificó con tests unitarios; la prueba HTTP queda en F3.
+- **Commits:** `feat(auth): login con JWT HS256 y guards globales…`, `feat(api): CORS restringido, ValidationPipe global…`, `test(auth): pruebas de login, JWT y permisos por rol`
+- **Siguiente paso exacto (F3):** filtro global de excepciones en `src/common/filters/all-exceptions.filter.ts` (`{ statusCode, message, errorId, timestamp, path }`, detalle solo en el log, Prisma P2002 → 409 y P2025 → 404) + `stopAtFirstError` en la ValidationPipe. Después `CategoriesModule` y `ProductsModule`.

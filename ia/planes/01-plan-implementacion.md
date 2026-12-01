@@ -51,26 +51,26 @@
 - [x] #5 La segunda ejecución no duplica nada
 - [x] #6 Existen admin@prueba.local y manager@prueba.local
 
-## F2 · HU-03 Autenticación (14:30 – 15:45)
+## F2 · HU-03 Autenticación (14:30 – 15:45) — ✅ terminada a las 13:17
 
-- [ ] `UsersModule` (buscar por username)
-- [ ] `AuthModule`: `POST /auth/login` (body) y `GET /auth/login` (deprecated, header `Deprecation: true`), JWT HS256 con `sub`, `username` y `role`, que expira según `JWT_EXPIRES_IN`
-- [ ] Mensaje único de 401: "Usuario o contraseña inválidos" (D6)
-- [ ] `JwtAuthGuard` global + decorador `@Public()`; `RolesGuard` + `@Roles()`
-- [ ] Ignorar `X-Jwt-Secret` (D3) y quitar `token` del body (T8)
-- [ ] Commits `feat(auth): ...` por cada paso
-- [ ] Verificación con curl: login OK, login KO (401), petición sin token (401), token manipulado (401)
+- [x] `UsersModule` (buscar por username)
+- [x] `AuthModule`: `POST /auth/login` (body) y `GET /auth/login` (deprecated, header `Deprecation: true`), JWT HS256 con `sub`, `username` y `role`, que expira según `JWT_EXPIRES_IN`
+- [x] Mensaje único de 401: "Usuario o contraseña inválidos" (D6)
+- [x] `JwtAuthGuard` global + decorador `@Public()`; `RolesGuard` + `@Roles()`
+- [x] Ignorar `X-Jwt-Secret` (D3) y quitar `token` del body (T8)
+- [x] Commits `feat(auth)`, `feat(api)` y `test(auth)`, cada uno compilando por separado
+- [x] Verificación con curl: login OK, login KO (401), petición sin token (401), token manipulado (401)
 
 **Criterios HU-03**
-- [ ] #1 Login devuelve `{ accessToken }` HS256 con el rol
-- [ ] #2 Credenciales inválidas → 401 (mensaje genérico, desviación documentada)
-- [ ] #3 Sin token o con token inválido → 401
-- [ ] #5 Manager escribe → 403
+- [x] #1 Login devuelve `{ accessToken }` HS256 con el rol
+- [x] #2 Credenciales inválidas → 401 (mensaje genérico, desviación documentada)
+- [x] #3 Sin token o con token inválido → 401
+- [x] #5 Manager escribe → 403 (probado con tests unitarios de RolesGuard; la prueba HTTP queda en F3, cuando existan las rutas de productos)
 
 ## F3 · HU-02/HU-04 API (15:45 – 17:15)
 
 - [ ] Filtro global de excepciones con `errorId` + log (D9); mapeo de errores Prisma (P2002 → 409, P2025 → 404)
-- [ ] `ValidationPipe` global (whitelist, forbidNonWhitelisted, transform)
+- [x] `ValidationPipe` global (whitelist, forbidNonWhitelisted, transform), hecho en F2. Pendiente: un solo mensaje por campo (`stopAtFirstError`)
 - [ ] `CategoriesModule`: `GET /categories`, `GET /categories/:code/subcategories`
 - [ ] `ProductsModule`: listado (con categoría y subcategoría), detalle, crear, PUT/PATCH, DELETE, 405 en `GET /:id/delete`
 - [ ] DTOs: `upcCode` (12 dígitos, `trim`), `categoryCode` y `subCategoryCode` obligatorios en mayúsculas, `upcDescription` opcional; se valida que la subcategoría pertenezca a la categoría (400)
