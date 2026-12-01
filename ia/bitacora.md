@@ -95,3 +95,24 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
   - Los ids de productos empiezan en 4 porque los INSERT de prueba de los CHECK consumieron la secuencia; no afecta.
 - **Commits:** `feat(api): filtro global…`, `feat(categories)…`, `feat(products)…`, `test(products)…`, `feat(health)…`, `feat(load): POST /load opcional…`
 - **Siguiente paso exacto (F4 · Front):** leer `web/node_modules/next/dist/docs/` (Next 16: App Router, client components, `cacheComponents`). Después crear `web/lib/api.ts` (cliente centralizado: `NEXT_PUBLIC_API_URL`, Bearer desde localStorage, 401 → limpiar la sesión y redirigir a `/login`, 403 → error tipado, `errors` por campo), `web/lib/auth.tsx` (contexto de sesión que decodifica el JWT para el rol) y la pantalla `/login`.
+
+## 2026-12-01 15:06–15:18 · F4 · Front (HU-02, HU-03, HU-04, HU-E3)
+- **Hecho:** leí la documentación de Next 16 incluida en el paquete (Cache Components, `useParams` con Suspense). Construí:
+  - `lib/api.ts` (cliente HTTP centralizado, ApiError con errores por campo y errorId, 401 → descarta la sesión).
+  - `lib/session.ts` y `lib/use-session.ts` (useSyncExternalStore).
+  - `/login` y el layout protegido `app/(app)` con usuario, rol y logout.
+  - `/products`: tabla, búsqueda, acciones por rol y eliminación con diálogo.
+  - `/products/[id]` y el formulario `/products/new` y `/products/[id]/edit`, con selects dependientes y auditoría en solo lectura.
+- **Verificación en Chrome** (build de producción, `next start`):
+  - Login y sesión: sin sesión `/` lleva a `/login`; credenciales malas muestran "Usuario o contraseña inválidos"; el logout vuelve al login y `/products` ya no es accesible.
+  - Manager: ve las 108 filas con las 6 columnas y solo "Ver", sin crear, editar ni eliminar; ve el detalle completo; en `/products/new` recibe un aviso de permisos.
+  - Admin, formulario: enviar vacío marca los 3 obligatorios. Elegir LAC muestra 3 subcategorías y cambiar a BEB recarga las 4 de BEB y limpia la selección. Un UPC existente se detecta en el cliente. Un UPC creado por otro usuario después de cargar el formulario recibe el 409 de la API en el campo.
+  - Admin, CRUD: el alta muestra el mensaje y el contador pasa a 110; la edición conserva la fecha de alta y actualiza la de modificación; en el borrado, Cancelar conserva la fila y Confirmar la quita (109) con mensaje.
+  - Un token con firma falsa y `exp` futuro → la API responde 401 → `/login?reason=expired` con aviso.
+  - Sin errores en la consola. Los datos de prueba se eliminaron (quedan 108).
+- **Problemas:** las capturas de pantalla de la extensión de Chrome fallaban por timeout (ventana en segundo plano: 3 frames en 2 s, 0 mutaciones del DOM, así que no es un bucle de render) → la verificación se hizo por DOM y JavaScript. Next 16 mantiene ocultas en el DOM las pantallas visitadas (Activity), así que hay que interactuar con los elementos visibles. Un warning de lint por `window.location.assign` → la redirección ahora la hace ProtectedShell al detectar que no hay sesión.
+- **Commits:** `feat(web): cliente HTTP centralizado, sesión y pantalla de login`, `feat(web): listado…`, `feat(web): detalle…`, `feat(web): formulario…`
+- **Siguiente paso exacto (F5):**
+  1. Servicio `api` en `docker-compose.yml` con healthcheck contra `/health` (HU-E2), solo si no complica el arranque local; si no, documentar el healthcheck.
+  2. Test e2e opcional con supertest.
+  3. Después F6: README final (Supuestos y decisiones, endpoints, ejemplo de login con curl, tests) y prueba en limpio con `docker compose down -v`.

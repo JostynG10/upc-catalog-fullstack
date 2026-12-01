@@ -84,22 +84,23 @@
 - [x] HU-02 #2 detalle · #3 404 · #4 400 por campo · #5 409 · #10 500 con `errorId` (sin detalle técnico)
 - [x] HU-04 #4 manager → 403 en POST/PUT/PATCH/DELETE
 
-## F4 · Front (17:15 – 20:15)
+## F4 · Front (17:15 – 20:15) — ✅ terminada a las 15:18
 
-- [ ] Cliente HTTP centralizado (`lib/api.ts`): `Authorization: Bearer`, manejo de 401 (limpia la sesión y redirige a `/login`) y 403 (mensaje)
-- [ ] Sesión: token en localStorage (D13), contexto con el usuario y el rol decodificados del JWT
-- [ ] `/login` (POST), logout
-- [ ] `/products`: tabla (descripción, UPC, categoría, subcategoría, alta, modificación), estados de carga, error y vacío
-- [ ] `/products/[id]`: detalle completo
-- [ ] `/products/new` y `/products/[id]/edit`: formulario con validación en el cliente, select dependiente (HU-E3: al cambiar la categoría se recargan las subcategorías y se limpia la selección), auditoría de solo lectura, aviso rápido de UPC duplicado contra el listado ya cargado (D10) y 409 como garantía
-- [ ] Eliminar con confirmación y refrescar el listado
-- [ ] UI por rol: el manager no ve crear, editar ni eliminar
-- [ ] Commits `feat(web): ...` por pantalla
+- [x] Cliente HTTP centralizado (`lib/api.ts`): `Authorization: Bearer`, manejo de 401 (limpia la sesión y redirige a `/login`) y 403 (mensaje)
+- [x] Sesión: token en localStorage (D13), contexto con el usuario y el rol decodificados del JWT
+- [x] `/login` (POST), logout
+- [x] `/products`: tabla (descripción, UPC, categoría, subcategoría, alta, modificación), estados de carga, error y vacío
+- [x] `/products/[id]`: detalle completo
+- [x] `/products/new` y `/products/[id]/edit`: formulario con validación en el cliente, select dependiente (HU-E3: al cambiar la categoría se recargan las subcategorías y se limpia la selección), auditoría de solo lectura, aviso rápido de UPC duplicado contra el listado ya cargado (D10) y 409 como garantía
+- [x] Eliminar con confirmación y refrescar el listado
+- [x] UI por rol: el manager no ve crear, editar ni eliminar
+- [x] Commits `feat(web): ...` por pantalla (login, listado, detalle, formulario)
+- [x] Verificación en Chrome (manager y admin) de todos los criterios, incluido el 409 por carrera y el 401 con token falsificado
 
 **Criterios Front**
-- [ ] HU-02 #1 tabla · #4 validación en el front · #6 selects · #7 confirmación + listado actualizado · #8 confirmación al eliminar
-- [ ] HU-03 #4 token persistido · #6 logout
-- [ ] HU-04 #1–#3 listado y detalle como manager, sin acciones de escritura
+- [x] HU-02 #1 tabla · #4 validación en el front · #6 selects · #7 confirmación + listado actualizado · #8 confirmación al eliminar
+- [x] HU-03 #4 token persistido · #6 logout
+- [x] HU-04 #1–#3 listado y detalle como manager, sin acciones de escritura
 
 ## F5 · Extras (20:15 – 21:00)
 
@@ -107,7 +108,7 @@
 - [ ] HU-E2: servicio `api` en compose con healthcheck contra `/health`, **solo si** no rompe el arranque local (si no, healthcheck documentado)
 - [x] HU-E1 Jest: 41 tests (carga, `AuthService`, `RolesGuard`, `ProductsService`, DTO de productos). Pendiente: documentar el comando en el README
 - [ ] Opcional: un test e2e con supertest (login → CRUD → 403) si sobra tiempo
-- [ ] HU-E3 ya cubierta en F4
+- [x] HU-E3 cubierta en F4 (verificada en el navegador)
 
 ## F6 · Cierre (21:00 – 22:30)
 

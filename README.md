@@ -29,7 +29,12 @@ npm run db:migrate
 npm run seed
 # → Carga finalizada: categorías=5, subcategorías=17, productos=108, rechazados=11, duplicados=1, filas_origen=120
 
-# Front: pendiente (fase F4)
+npm run start:dev           # API en http://localhost:3000
+
+# 3. Front (en otra terminal)
+cd web
+npm install
+npm run dev                 # http://localhost:3001
 ```
 
 La carga es **idempotente**: se puede ejecutar varias veces sin duplicar datos. Las 120 filas del CSV quedan en la tabla `raw_productos`, cada una con su estado (`loaded` / `rejected` / `duplicate`) y el motivo del rechazo; el detalle se imprime al ejecutar `npm run seed`.
