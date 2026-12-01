@@ -20,7 +20,7 @@
 
 ---
 
-## F0 · Setup (12:10 – 12:40)
+## F0 · Setup (12:10 – 12:40) — ✅ terminada a las 12:30
 
 - [x] Leer análisis, PDF, CSV, compose, `.env.example`, README del paquete
 - [x] Escribir este plan
@@ -29,8 +29,8 @@
 - [x] Commit `chore: estructura inicial del repositorio y documentación de IA`
 - [x] `api/` con Nest CLI (v11, decisión I2) → commit `chore(api): crear proyecto NestJS`
 - [x] `web/` con create-next-app (Next 16.4, TS, ESLint, App Router, Tailwind, puerto 3001) → commit `chore(web): crear proyecto Next.js`
-- [ ] `docker compose up -d` y verificar `(healthy)` + `select 1`
-- [ ] Bitácora con el siguiente paso → el usuario hace push
+- [x] `docker compose up -d` y verificar `(healthy)` + `select 1`
+- [x] Bitácora con el siguiente paso → el usuario hace push
 
 ## F1 · HU-01 Modelo y carga (12:40 – 14:30)
 
