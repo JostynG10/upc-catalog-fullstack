@@ -17,6 +17,7 @@ import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthenticatedUser } from '../auth/jwt-payload.interface';
+import { RawParam } from '../common/decorators/raw-param.decorator';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -39,7 +40,7 @@ export class ProductsController {
 
   @Get(':id')
   @Roles(Role.admin, Role.manager)
-  findOne(@Param('id', ParseIdPipe) id: number): Promise<ProductResponse> {
+  findOne(@RawParam('id', ParseIdPipe) id: number): Promise<ProductResponse> {
     return this.productsService.findOne(id);
   }
 
@@ -56,7 +57,7 @@ export class ProductsController {
   @Put(':id')
   @Roles(Role.admin)
   replace(
-    @Param('id', ParseIdPipe) id: number,
+    @RawParam('id', ParseIdPipe) id: number,
     @Body() dto: CreateProductDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<ProductResponse> {
@@ -67,7 +68,7 @@ export class ProductsController {
   @Patch(':id')
   @Roles(Role.admin)
   update(
-    @Param('id', ParseIdPipe) id: number,
+    @RawParam('id', ParseIdPipe) id: number,
     @Body() dto: UpdateProductDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<ProductResponse> {
@@ -77,7 +78,7 @@ export class ProductsController {
   @Delete(':id')
   @Roles(Role.admin)
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseIdPipe) id: number): Promise<void> {
+  remove(@RawParam('id', ParseIdPipe) id: number): Promise<void> {
     return this.productsService.remove(id);
   }
 

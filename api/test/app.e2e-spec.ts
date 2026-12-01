@@ -105,6 +105,15 @@ describe('API (e2e)', () => {
       })
       .expect(401));
 
+  it('ids ambiguos en la URL → 400 (B-04)', async () => {
+    for (const id of ['1e2', '0x10', '1.0', '%205']) {
+      await request(app.getHttpServer())
+        .get(`/products/${id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(400);
+    }
+  });
+
   it('GET /products sin token → 401', () =>
     request(app.getHttpServer()).get('/products').expect(401));
 
