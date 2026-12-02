@@ -33,9 +33,11 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
     );
   }
 
+  // UX-01: el shell ocupa exactamente el alto de la ventana. El header queda fijo y solo
+  // <main> se desplaza; el listado usa h-full para que solo se desplacen las filas de la tabla.
   return (
-    <>
-      <header className="border-b border-slate-200 bg-white">
+    <div className="flex h-dvh flex-col">
+      <header className="shrink-0 border-b border-slate-200 bg-white">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <Link href="/products" className="font-semibold text-slate-900">
             Catálogo UPC
@@ -58,9 +60,9 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-        {children}
+      <main className="min-h-0 flex-1 overflow-y-auto py-6">
+        <div className="mx-auto h-full w-full max-w-6xl px-4">{children}</div>
       </main>
-    </>
+    </div>
   );
 }

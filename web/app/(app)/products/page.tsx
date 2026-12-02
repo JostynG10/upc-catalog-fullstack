@@ -77,9 +77,10 @@ export default function ProductsPage() {
     );
   }, [state, query]);
 
+  // UX-01: el título, la búsqueda y los avisos quedan fijos; solo se desplazan las filas.
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex h-full flex-col gap-4">
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Productos</h1>
           <p className="text-sm text-slate-500">
@@ -129,9 +130,10 @@ export default function ProductsPage() {
       )}
 
       {state.status === "success" && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white shadow-sm">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+            {/* Encabezado fijo al desplazar las filas; el fondo y el z-index evitan que se vean por detrás. */}
+            <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 shadow-[inset_0_-1px_0_var(--color-slate-200)] [&_th]:bg-slate-50">
               <tr>
                 <th className="px-4 py-3">Descripción</th>
                 <th className="px-4 py-3">UPC</th>
