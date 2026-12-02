@@ -399,7 +399,7 @@ Las historias de usuario las redactó un PO no técnico y varias piden práctica
 | D10 | El front descarga todo el listado para validar el UPC | `UNIQUE` en la BD → 409; el chequeo en el front es solo ayuda de UX | Condición de carrera; la garantía tiene que estar en la BD |
 | D11 | El front envía la auditoría (fechas y usuarios) | La fija el servidor (reloj UTC + usuario del JWT); si se envía, se ignora | El cliente podría falsificarla |
 | D12 | CORS desde cualquier origen | `CORS_ORIGIN` del `.env` | Mínimo privilegio |
-| D13 | Token en localStorage | **Se acepta**, documentado | Lo pide el PO; React escapa el contenido. En producción iría en una cookie httpOnly |
+| D13 | Token en localStorage | **Se mantiene** en localStorage, con mitigaciones: React sin HTML crudo, CSP (`connect-src` solo hacia el front y la API; `frame-ancestors 'none'`), expiración de 8 h y borrado del token caducado | Es un criterio explícito (HU-03 #4) y su riesgo depende de un XSS, que está mitigado. Se evaluó un modelo híbrido (cookie httpOnly + `SameSite=Strict`, con Bearer para Postman y tests) y se descartó para esta entrega: contradice el criterio, toca el núcleo de la autenticación a horas del cierre, una cookie httpOnly no evita que un XSS actúe en nombre del usuario y, con dominios distintos, exigiría `SameSite=None` y CSRF (I34) |
 | D14 | `/load` sin token | Carga por CLI (`npm run seed`); `POST /load` solo con flag | No dejar abierto por defecto un endpoint que escribe datos |
 
 **Otros supuestos:**
@@ -416,7 +416,26 @@ Las historias de usuario las redactó un PO no técnico y varias piden práctica
 
 ---
 
-## 10. Estructura
+## 10. Limitaciones conocidas y qué se haría en producción
+
+Es una prueba técnica con un plazo de un día: estas decisiones son conscientes y están documentadas. El resto de mejoras futuras, con su motivo, está en la sección "Resolución" de las auditorías ([backend](ia/auditorias/backend.md#resolución) y [front](ia/auditorias/frontend.md#resolución)).
+
+| Tema | Hoy | En producción | Referencia |
+|---|---|---|---|
+| Sesión | JWT en localStorage (criterio HU-03 #4), mitigado con CSP, expiración de 8 h y borrado del token caducado | Cookie httpOnly + `SameSite`; si el front y la API están en dominios distintos, `SameSite=None; Secure` y protección CSRF | D13, I34 |
+| Revocación de tokens | El token vale hasta que expira (8 h), aunque se borre el usuario o cambie su rol | Tokens de acceso cortos (5–15 min) + refresh token revocable, o `token_version` por usuario | B-06 |
+| Límite de login | 10 intentos por minuto y por IP, contador en memoria de cada instancia | Almacén compartido (Redis) o WAF cuando haya varias réplicas | B-03 |
+| Cabeceras de la API | Solo se desactiva `X-Powered-By` | `helmet` | B-10 |
+| CSP del front | Sin `script-src` | `script-src` con nonces (`proxy.ts`) | F-01 |
+| Secretos | `.env` versionado por requisito del enunciado; las credenciales semilla son públicas (están en el PDF) | Gestor de secretos con rotación; cambiar las contraseñas semilla y el `JWT_SECRET` | I23, I28 |
+| Docker | Imagen de una etapa, ejecutada como root (perfil `app` opcional) | Multi-stage con `npm ci --omit=dev` y `USER node` | B-11 |
+| Pruebas | Los e2e usan la BD de desarrollo del `.env` | BD de test aparte (p. ej. `DATABASE_URL` propia para `jest-e2e`) | B-07 |
+| Cliente HTTP del front | Sin timeout: si la API acepta la conexión y no responde, el spinner espera | Timeout con `AbortSignal` y mensaje de reintento | F-06 |
+| Usuarios | El nombre de usuario distingue mayúsculas | Normalizar a minúsculas (o `citext`) | B-08 |
+
+---
+
+## 11. Estructura
 
 ```
 api/                 NestJS
