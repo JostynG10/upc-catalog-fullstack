@@ -176,3 +176,8 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **Pendiente de decisión del candidato:** I33 (mantener `connect-src` aunque bloquee Console Ninja en `next dev`).
 - **Commits:** `1cad230` (reportes), `17fba40` B-01, `efe064e` B-02, `2ea43dc` B-04, `34809ae` B-05, `5792cd0` F-03, `cd3d48c` F-04, `0aa4244` B-10, `38d27a7` B-12, `b9e1c65` B-13, `74ae27a` B-14, `25e9825` B-09, `280d5e4` F-05, `3d77e18` F-08, `9eb006d` F-14, `7973f37` UX-01, `c4a9c7e` B-07, `e2bd26c` B-03, `121c5de` F-01, `5b8408c` F-07, `30a9d91` F-02 y `docs(ia): resolución del triaje de las auditorías`.
 - **Siguiente paso exacto:** el candidato hace push y decide sobre I33. Congelamiento del código a las 22:30 COL; envío del enlace antes de las 22:00 SV / 23:00 COL.
+
+## 2026-12-01 19:22 · Decisión sobre I33
+- **Hecho:** el candidato confirmó mantener `connect-src` en la CSP del front aunque en `next dev` bloquee los logs de la extensión Console Ninja de VS Code. I33 pasa de "pendiente" a "Aceptada". No hay cambios de código: el README ya documenta el efecto (sección 9).
+- **Commit:** `docs(ia): confirmar I33 (se mantiene connect-src)`
+- **Siguiente paso exacto:** push del candidato y envío del enlace del repositorio antes de las 22:00 SV / 23:00 COL. Congelamiento del código a las 22:30 COL.
