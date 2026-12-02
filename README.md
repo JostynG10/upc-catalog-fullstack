@@ -363,6 +363,12 @@ El detalle técnico (stack, SQL) **nunca** se envía al cliente: se registra en 
 cd api
 npm test            # 73 pruebas unitarias (Jest), sin necesidad de BD
 npm run test:e2e    # 13 pruebas e2e (supertest) contra la BD real: requiere BD, migraciones y seed
+npm run typecheck   # comprobación de tipos (tsc --noEmit)
+
+cd ../web
+npm run typecheck   # next typegen && tsc --noEmit: genera los tipos de las rutas de Next y comprueba;
+                    # funciona en un clon recién creado, sin hacer build antes
+npm run lint        # en api/ y web/: solo verifica (en api/, lint:fix corrige)
 ```
 
 Cubren las reglas de la carga contra el CSV real, los campos obligatorios, el UPC único (409), la subcategoría de otra categoría (400), la auditoría del servidor, el login (mensaje único, HS256, expiración, otro secreto, `GET /auth/login` → 405), el token solo en el body (401), el filtro de errores (sin query string ni detalle técnico; 413 en lugar de 500), el `JwtAuthGuard` (expirado, otro secreto, `alg: none`, Bearer mal formado, `@Public`), los ids ambiguos (`1e2`, `0x10` → 400), la recarga que no duplica un UPC editado, el límite de login (429) y los permisos por rol (403 del manager).
