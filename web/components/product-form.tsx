@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Alert, buttonStyles } from "@/components/ui";
 import { api, ApiError, describeError } from "@/lib/api";
 import { setFlash } from "@/lib/flash";
@@ -21,6 +27,21 @@ interface FormValues {
 }
 
 const UPC_REGEX = /^\d{12}$/;
+
+/** Orden visual de los campos: al enviar con errores, el foco va al primero inválido (F-07). */
+const FIELD_ORDER: FieldName[] = [
+  "upcCode",
+  "upcDescription",
+  "categoryCode",
+  "subCategoryCode",
+];
+
+function focusFirstInvalid(form: HTMLFormElement, errors: FieldErrors): void {
+  const first = FIELD_ORDER.find((field) => errors[field]);
+  if (!first) return;
+  const control = form.elements.namedItem(first);
+  if (control instanceof HTMLElement) control.focus();
+}
 
 const inputClass =
   "mt-1 block w-full rounded-md border bg-white px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 disabled:bg-slate-100";
@@ -137,10 +158,14 @@ export function ProductForm({ product }: ProductFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     setFormError(null);
     const errors = validate(values, existing, product?.id);
     setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0) {
+      focusFirstInvalid(form, errors);
+      return;
+    }
 
     const input: ProductInput = {
       upcCode: values.upcCode.trim(),
@@ -161,6 +186,7 @@ export function ProductForm({ product }: ProductFormProps) {
     } catch (error) {
       if (error instanceof ApiError && Object.keys(error.fieldErrors).length) {
         setFieldErrors(error.fieldErrors as FieldErrors);
+        focusFirstInvalid(form, error.fieldErrors as FieldErrors);
       }
       setFormError(describeError(error));
       setSubmitting(false);
@@ -180,76 +206,99 @@ export function ProductForm({ product }: ProductFormProps) {
       {catalogError && <Alert tone="error">{catalogError}</Alert>}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <FormField label="UPC *" error={fieldErrors.upcCode}>
-          <input
-            name="upcCode"
-            inputMode="numeric"
-            maxLength={14}
-            value={values.upcCode}
-            onChange={(event) => update("upcCode", event.target.value)}
-            placeholder="12 dígitos, p. ej. 010433218194"
-            className={`${inputClass} ${borderFor("upcCode")} font-mono`}
-            aria-invalid={Boolean(fieldErrors.upcCode)}
-          />
+        <FormField label="UPC" required error={fieldErrors.upcCode}>
+          {(a11y) => (
+            <input
+              {...a11y}
+              name="upcCode"
+              inputMode="numeric"
+              maxLength={14}
+              value={values.upcCode}
+              onChange={(event) => update("upcCode", event.target.value)}
+              placeholder="12 dígitos, p. ej. 010433218194"
+              className={`${inputClass} ${borderFor("upcCode")} font-mono`}
+            />
+          )}
         </FormField>
 
-        <FormField label="Descripción (UpcDescription)" error={fieldErrors.upcDescription}>
-          <input
-            name="upcDescription"
-            value={values.upcDescription}
-            onChange={(event) => update("upcDescription", event.target.value)}
-            placeholder="Opcional"
-            className={`${inputClass} ${borderFor("upcDescription")}`}
-            aria-invalid={Boolean(fieldErrors.upcDescription)}
-          />
+        <FormField
+          label="Descripción (UpcDescription)"
+          error={fieldErrors.upcDescription}
+        >
+          {(a11y) => (
+            <input
+              {...a11y}
+              name="upcDescription"
+              value={values.upcDescription}
+              onChange={(event) => update("upcDescription", event.target.value)}
+              placeholder="Opcional"
+              className={`${inputClass} ${borderFor("upcDescription")}`}
+            />
+          )}
         </FormField>
 
-        <FormField label="Categoría *" error={fieldErrors.categoryCode}>
-          <select
-            name="categoryCode"
-            value={values.categoryCode}
-            onChange={(event) => changeCategory(event.target.value)}
-            disabled={categories === null}
-            className={`${inputClass} ${borderFor("categoryCode")}`}
-            aria-invalid={Boolean(fieldErrors.categoryCode)}
-          >
-            <option value="">
-              {categories === null ? "Cargando…" : "Selecciona una categoría"}
-            </option>
-            {categories?.map((category) => (
-              <option key={category.code} value={category.code}>
-                {category.name ? `${category.code} · ${category.name}` : category.code}
+        <FormField label="Categoría" required error={fieldErrors.categoryCode}>
+          {(a11y) => (
+            <select
+              {...a11y}
+              name="categoryCode"
+              value={values.categoryCode}
+              onChange={(event) => changeCategory(event.target.value)}
+              disabled={categories === null}
+              className={`${inputClass} ${borderFor("categoryCode")}`}
+            >
+              <option value="">
+                {categories === null ? "Cargando…" : "Selecciona una categoría"}
               </option>
-            ))}
-          </select>
+              {categories?.map((category) => (
+                <option key={category.code} value={category.code}>
+                  {category.name
+                    ? `${category.code} · ${category.name}`
+                    : category.code}
+                </option>
+              ))}
+            </select>
+          )}
         </FormField>
 
-        <FormField label="Subcategoría *" error={fieldErrors.subCategoryCode}>
-          <select
-            name="subCategoryCode"
-            value={values.subCategoryCode}
-            onChange={(event) => update("subCategoryCode", event.target.value)}
-            disabled={!values.categoryCode || loadingSubcategories}
-            className={`${inputClass} ${borderFor("subCategoryCode")}`}
-            aria-invalid={Boolean(fieldErrors.subCategoryCode)}
-          >
-            <option value="">
-              {!values.categoryCode
-                ? "Primero elige una categoría"
-                : loadingSubcategories
-                  ? "Cargando…"
-                  : "Selecciona una subcategoría"}
-            </option>
-            {subcategoryOptions?.map((subcategory) => (
-              <option key={subcategory.code} value={subcategory.code}>
-                {subcategory.name
-                  ? `${subcategory.code} · ${subcategory.name}`
-                  : subcategory.code}
+        <FormField
+          label="Subcategoría"
+          required
+          error={fieldErrors.subCategoryCode}
+        >
+          {(a11y) => (
+            <select
+              {...a11y}
+              name="subCategoryCode"
+              value={values.subCategoryCode}
+              onChange={(event) =>
+                update("subCategoryCode", event.target.value)
+              }
+              disabled={!values.categoryCode || loadingSubcategories}
+              className={`${inputClass} ${borderFor("subCategoryCode")}`}
+            >
+              <option value="">
+                {!values.categoryCode
+                  ? "Primero elige una categoría"
+                  : loadingSubcategories
+                    ? "Cargando…"
+                    : "Selecciona una subcategoría"}
               </option>
-            ))}
-          </select>
+              {subcategoryOptions?.map((subcategory) => (
+                <option key={subcategory.code} value={subcategory.code}>
+                  {subcategory.name
+                    ? `${subcategory.code} · ${subcategory.name}`
+                    : subcategory.code}
+                </option>
+              ))}
+            </select>
+          )}
         </FormField>
       </div>
+
+      <p className="text-xs text-slate-500">
+        <span aria-hidden="true">*</span> Campo obligatorio
+      </p>
 
       {/* D11: la auditoría la asigna el servidor; aquí solo se muestra. */}
       <fieldset className="rounded-md border border-slate-200 bg-slate-50 p-4">
@@ -279,29 +328,66 @@ export function ProductForm({ product }: ProductFormProps) {
         >
           Cancelar
         </Link>
-        <button type="submit" disabled={submitting} className={buttonStyles.primary}>
-          {submitting ? "Guardando…" : isEdit ? "Guardar cambios" : "Crear producto"}
+        <button
+          type="submit"
+          disabled={submitting}
+          className={buttonStyles.primary}
+        >
+          {submitting
+            ? "Guardando…"
+            : isEdit
+              ? "Guardar cambios"
+              : "Crear producto"}
         </button>
       </div>
     </form>
   );
 }
 
+/** Atributos de accesibilidad que FormField entrega a su control (F-07). */
+interface FieldA11yProps {
+  id: string;
+  "aria-invalid": boolean;
+  "aria-describedby"?: string;
+  "aria-required"?: true;
+}
+
+/**
+ * Campo accesible (F-07): el label se asocia con htmlFor/useId, el error va FUERA del label
+ * (no forma parte del nombre del campo) y se enlaza con aria-describedby; la obligatoriedad
+ * se comunica con aria-required (el asterisco visible es aria-hidden).
+ */
 function FormField({
   label,
+  required = false,
   error,
   children,
 }: {
   label: string;
+  required?: boolean;
   error?: string;
-  children: ReactNode;
+  children: (a11y: FieldA11yProps) => ReactNode;
 }) {
+  const id = useId();
+  const errorId = `${id}-error`;
   return (
-    <label className="block text-sm font-medium text-slate-700">
-      {label}
-      {children}
-      {error && <span className="mt-1 block text-xs text-red-600">{error}</span>}
-    </label>
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-slate-700">
+        {label}
+        {required && <span aria-hidden="true"> *</span>}
+      </label>
+      {children({
+        id,
+        "aria-invalid": Boolean(error),
+        "aria-describedby": error ? errorId : undefined,
+        "aria-required": required ? true : undefined,
+      })}
+      {error && (
+        <p id={errorId} className="mt-1 text-xs text-red-600">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
