@@ -85,7 +85,7 @@ curl http://localhost:3000/products -H "Authorization: Bearer <accessToken>"
 
 ### Secuencia de prueba con curl
 
-Con la BD, las migraciones, la carga y la API en marcha (sección 1). Los comandos son para **bash** (Linux, macOS o Git Bash en Windows) y no requieren `jq`. Las salidas son **reales**, obtenidas al ejecutar esta misma secuencia (resumidas; `errorId` y `timestamp` cambian en cada ejecución).
+Con la BD, las migraciones, la carga y la API en marcha (sección 1). Los comandos son para **bash** (Linux, macOS o Git Bash en Windows) y no requieren `jq`. Las salidas son **reales**, obtenidas al ejecutar esta misma secuencia (resumidas). En cada ejecución cambian el `errorId`, el `timestamp` y **los ids de los productos creados**: el `122` de los pasos 6 a 11 es un ejemplo, y los comandos usan siempre el id real guardado en `$ID`.
 
 ```bash
 API=http://localhost:3000
