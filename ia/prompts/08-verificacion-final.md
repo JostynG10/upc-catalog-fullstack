@@ -63,4 +63,25 @@ Clon de GitHub en `bf82754` (igual que el local), siguiendo el README al pie de 
 4. Para el manager, el `<dialog>` de confirmación (F-02) está en el DOM aunque cerrado (`display: none`, oculto también para el árbol de accesibilidad): no es visible ni alcanzable. Podría no renderizarse para el manager (cambio de código).
 5. Las capturas de pantalla de Chrome volvieron a fallar (ventana en segundo plano); la verificación del navegador se hizo con interacciones reales y midiendo el DOM.
 
+### Decisiones del candidato sobre las observaciones
+
+**Prompt (textual):**
+
+> Revisé tus 4 observaciones. Decisiones:
+> 1. Sí: añade a web/package.json el script "typecheck": "next typegen && tsc --noEmit" (y el equivalente "typecheck": "tsc --noEmit" en api/ si no existe, por coherencia). Menciónalo en la sección de pruebas del README. Verifica que funciona en un clon limpio, sin hacer build antes.
+> 2. Sí: en la nota de la guía, aclara que los ids de los productos creados cambian en cada ejecución (el "122" es un ejemplo).
+> 3. Sí: añade a docs/postman_collection.json los pasos 18 (413) y 19 (429), con el 429 al final y una descripción que advierta que bloquea el login durante 60 s. Valida que el JSON sigue siendo válido y que el orden coincide con la guía.
+> 4. No: el <dialog> cerrado en el DOM para el manager no tiene impacto (es invisible e inalcanzable, y la autorización real la aplica la API con 403). No se cambia código. Regístralo en la bitácora como observación revisada y descartada.
+>
+> Después: un commit por punto (chore(web): script typecheck reproducible en un clon limpio, docs: aclarar que los ids de la guía son de ejemplo, docs: pasos 413 y 429 en la colección de Postman). Añade esta conversación a ia/prompts/08-verificacion-final.md (en la sección de observaciones de la verificación), actualiza la bitácora y vuelve a darme el texto para el correo de entrega si cambió algo.
+
+**Lo que hizo la IA:**
+
+| # | Decisión | Resultado | Commit |
+|---|---|---|---|
+| 1 | Aplicar | `typecheck` en web (`next typegen && tsc --noEmit`) y en api (`tsc --noEmit`), mencionados en la sección de pruebas del README. Verificado en un clon limpio **sin build previo** (`.next` y `dist` no existían): los dos dan exit 0; con un error de tipos introducido a propósito, los dos fallan (exit 2). | `9dfb221` |
+| 2 | Aplicar | La nota de la guía aclara que el `errorId`, el `timestamp` y los ids de los productos creados cambian en cada ejecución; el `122` es un ejemplo y los comandos usan el id real de `$ID`. | `fe1ffdc` |
+| 3 | Aplicar | Pasos 18 (413; cuerpo de ~200 KB generado por un pre-request script, el archivo pesa 28 KB) y 19 (429 al final; el pre-request hace 10 logins fallidos y la petición espera 429 con `Retry-After`), con la advertencia de 60 s en la petición y en la colección. JSON válido (v2.1, 23 peticiones), orden 1–19 igual que la guía, pasos 1–17 sin cambios y ejecución completa contra la API: todas las comprobaciones pasan. README actualizado (orden y límite). | `4946645` |
+| 4 | Descartar | Sin cambios de código; registrada en la bitácora como observación revisada y descartada. | — |
+
 **Documentación (6 y 6b):** ia/README con todas las sesiones y prompts del 00 al 08 y la independencia de las auditorías; D13 actualizada e I34 (modelo híbrido con cookie descartado); README con la sección 10 "Limitaciones conocidas y qué se haría en producción". Commits: `0638460 docs: limitaciones conocidas y recomendaciones para producción` y `docs(ia): verificación final y cierre`.

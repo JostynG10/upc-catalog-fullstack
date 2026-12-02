@@ -203,3 +203,13 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
   4. No renderizar el diálogo para el manager.
 - **Commits:** `0638460 docs: limitaciones conocidas y recomendaciones para producción`, `docs(ia): verificación final y cierre`.
 - **Siguiente paso exacto:** push del candidato y respuesta al correo con el enlace del repositorio antes de las 22:00 SV / 23:00 COL.
+
+## 2026-12-01 20:11–20:18 · Decisiones sobre las observaciones de la verificación final
+- **Hecho (un commit por punto):**
+  1. Script `typecheck` en web (`next typegen && tsc --noEmit`) y en api (`tsc --noEmit`) + README → `9dfb221`. Verificado en un clon limpio sin build previo: exit 0 en los dos; con un error de tipos a propósito, exit 2.
+  2. La nota de la guía aclara que los ids de los productos creados cambian (el 122 es un ejemplo) → `fe1ffdc`.
+  3. Pasos 18 (413) y 19 (429, al final, con la advertencia de 60 s) en la colección de Postman → `4946645`. JSON válido, 23 peticiones, orden 1–19 igual que la guía y ejecución completa sin fallos.
+- **Observación revisada y descartada (punto 4):** el `<dialog>` de confirmación (F-02) está en el DOM aunque cerrado cuando el usuario es manager. El candidato lo descartó: es invisible (`display: none`), queda fuera del árbol de accesibilidad y no es alcanzable, y la autorización real la aplica la API (403). No se cambia código.
+- **Documentación:** la conversación quedó en `ia/prompts/08-verificacion-final.md` (sección de observaciones).
+- **Commit:** `docs(ia): decisiones sobre las observaciones de la verificación final`
+- **Siguiente paso exacto:** push del candidato y respuesta al correo con el enlace del repositorio antes de las 22:00 SV / 23:00 COL.
