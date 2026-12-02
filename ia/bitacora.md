@@ -181,3 +181,25 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **Hecho:** el candidato confirmó mantener `connect-src` en la CSP del front aunque en `next dev` bloquee los logs de la extensión Console Ninja de VS Code. I33 pasa de "pendiente" a "Aceptada". No hay cambios de código: el README ya documenta el efecto (sección 9).
 - **Commit:** `docs(ia): confirmar I33 (se mantiene connect-src)`
 - **Siguiente paso exacto:** push del candidato y envío del enlace del repositorio antes de las 22:00 SV / 23:00 COL. Congelamiento del código a las 22:30 COL.
+
+## 2026-12-01 19:48–20:03 · Verificación final desde GitHub y cierre
+- **Hecho:** clon de GitHub (`bf82754`, igual que el local) siguiendo el README al pie de la letra.
+- **Totales:**
+  - api: lint 0, `tsc` OK, build OK, **73/73** unitarios (10 suites), **13/13** e2e (2 suites).
+  - web: lint 0, build OK (con su comprobación de tipos); `tsc` suelto necesita antes `next typegen` o el build.
+  - Seed 5/17/108/11/1/120.
+  - Guía del README: 19/19 pasos según lo documentado (el bloque se extrajo del propio README).
+  - Postman: 21/21.
+  - Navegador: flujos de admin y manager completos (UX-01, búsqueda, CRUD, diálogo, logout, aviso por URL).
+- **BD:** dejada como la deja el README (108/120/2, ids 1–108).
+- **Documentación:**
+  - ia/README: sesiones 00–08, auditorías en sesiones nuevas e independientes, I1–I34.
+  - D13 actualizada, I34 y README sección 10 (limitaciones y producción).
+  - Prompt textual `08-verificacion-final.md` con el resultado.
+- **Observaciones pendientes de decisión (sin tocar código):**
+  1. Script `typecheck` para el front.
+  2. Aclarar en la guía que los ids cambian.
+  3. Pasos 18 y 19 en Postman.
+  4. No renderizar el diálogo para el manager.
+- **Commits:** `0638460 docs: limitaciones conocidas y recomendaciones para producción`, `docs(ia): verificación final y cierre`.
+- **Siguiente paso exacto:** push del candidato y respuesta al correo con el enlace del repositorio antes de las 22:00 SV / 23:00 COL.
