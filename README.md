@@ -216,11 +216,11 @@ curl -s -i -X POST $API/auth/login -H "$J" -d '{"username":"admin@prueba.local",
 
 > En el paso 15 la respuesta no repite la query string (`"path":"/auth/login"`): la API nunca devuelve ni registra en sus logs valores enviados en la URL.
 >
-> **Límite de login:** la guía (2 logins sin el paso 19) y la colección de Postman (2 logins) quedan por debajo del límite. Si encadena varias ejecuciones y recibe un 429, espere un minuto.
+> **Límite de login:** sin el paso 19, la guía y la colección de Postman hacen 2 logins cada una y quedan por debajo del límite. El paso 19 (y la petición 19 de la colección) agota el límite **a propósito**: después, los logins desde su IP responden 429 durante 60 s. Si recibe un 429 inesperado, espere un minuto.
 
 ### Colección de Postman
 
-[`docs/postman_collection.json`](docs/postman_collection.json) contiene las mismas peticiones. Impórtela en Postman (*Import → File*), ejecute primero **"1. Login admin"** (un script guarda el token en `{{token}}`) y después las demás en orden. Las variables de la colección son `baseUrl` (por defecto `http://localhost:3000`), `token`, `managerToken` y `productId`, y se rellenan solas.
+[`docs/postman_collection.json`](docs/postman_collection.json) contiene las mismas peticiones, en el mismo orden (pasos 1 a 19). Impórtela en Postman (*Import → File*), ejecute primero **"1. Login admin"** (un script guarda el token en `{{token}}`) y después las demás en orden. La **19 (429) va al final porque bloquea el login durante 60 s**; la 18 genera su cuerpo de ~200 KB con un pre-request script. Las variables de la colección son `baseUrl` (por defecto `http://localhost:3000`), `token`, `managerToken` y `productId`, y se rellenan solas.
 
 ---
 

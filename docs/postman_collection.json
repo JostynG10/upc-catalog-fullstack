@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Catálogo de Productos UPC",
-    "description": "Peticiones para evaluar la API (ver README, sección 2 \"Cómo probar la API\"). Ejecutar \"1. Login admin\" primero: guarda {{token}}. La API sigue estándares de seguridad y difiere del PDF: login solo por POST, token siempre en Authorization: Bearer, eliminar con DELETE.",
+    "description": "Peticiones para evaluar la API (ver README, sección 2 \"Cómo probar la API\"). Ejecutar \"1. Login admin\" primero: guarda {{token}}. La API sigue estándares de seguridad y difiere del PDF: login solo por POST, token siempre en Authorization: Bearer, eliminar con DELETE. La petición 19 (límite de login → 429) bloquea el login desde su IP durante 60 s: ejecútela al final.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -1000,6 +1000,132 @@
           ],
           "path": [
             "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "18. Cuerpo de más de 100 KB → 413",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Cuerpo JSON de ~200 KB (el límite de la API es 100 KB).",
+              "pm.collectionVariables.set(\"bigBody\", JSON.stringify({ username: \"x\".repeat(200000), password: \"x\" }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Responde 413\", function () {",
+              "  pm.response.to.have.status(413);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "description": "Error del cliente, no un 500. El cuerpo de ~200 KB lo genera el pre-request script en {{bigBody}} (así el archivo de la colección no pesa 200 KB).",
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{bigBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        }
+      }
+    },
+    {
+      "name": "19. Límite de login → 429 (BLOQUEA el login 60 s; ejecutar al final)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// 10 intentos fallidos: con los logins anteriores de la colección superan el límite (10 por minuto y por IP).",
+              "for (let i = 0; i < 10; i++) {",
+              "  pm.sendRequest({",
+              "    url: pm.collectionVariables.get(\"baseUrl\") + \"/auth/login\",",
+              "    method: \"POST\",",
+              "    header: { \"Content-Type\": \"application/json\" },",
+              "    body: { mode: \"raw\", raw: JSON.stringify({ username: \"admin@prueba.local\", password: \"incorrecta\" }) },",
+              "  }, function () {});",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Responde 429\", function () {",
+              "  pm.response.to.have.status(429);",
+              "});",
+              "pm.test(\"Indica cuándo reintentar (Retry-After)\", function () {",
+              "  pm.response.to.have.header(\"Retry-After\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "description": "ATENCIÓN: después de esta petición, los logins desde esta IP responden 429 durante 60 s. Ejecútela la última. El pre-request script hace 10 logins fallidos y esta petición, con la contraseña correcta, debe recibir 429 con Retry-After.",
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin@prueba.local\",\n  \"password\": \"Admin123!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
           ]
         }
       }
