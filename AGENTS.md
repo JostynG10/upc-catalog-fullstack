@@ -21,7 +21,8 @@ Prueba técnica full-stack: **Catálogo de Productos UPC**. Plazo: **2026-12-01,
 docker compose up -d && docker compose ps     # BD (healthy)
 cd api && npm install && npm run db:migrate && npm run seed && npm run start:dev   # npm install ejecuta prisma generate
 cd web && npm install && npm run dev          # http://localhost:3001
-cd api && npm test && npm run test:e2e        # 45 unitarios + 8 e2e (e2e requiere BD + seed)
+cd api && npm test && npm run test:e2e        # 73 unitarios + 13 e2e (e2e requiere BD + seed)
+cd api && npm run lint                        # solo verifica (lint:fix corrige)
 docker compose --profile app up -d --build    # opcional: API en contenedor con healthcheck /health
 ```
 (Actualiza esta sección cuando cambien los scripts.)
@@ -59,4 +60,7 @@ Resumen esperado del seed: `categorías=5, subcategorías=17, productos=108, rec
 - En Git Bash usa `MSYS_NO_PATHCONV=1 docker exec ...` para rutas del contenedor.
 - Si la API se queda colgada al arrancar, revisa que el contenedor de la BD esté arriba (`docker compose ps`).
 - Contrato de error: `{ statusCode, error, message, errors?, errorId, timestamp, path }`; `errors` es `{ campo: mensaje }` en los 400 de validación y en el 409 de UPC.
-- Tests: `cd api && npm test` (Jest).
+- Tests: `cd api && npm test` (Jest). Verificar SIEMPRE también con `npx tsc -p tsconfig.json --noEmit`: `nest build` emite aunque haya errores de tipos.
+- `:id` de productos: usar `@RawParam('id', ParseIdPipe)`, no `@Param` (la ValidationPipe global convertiría `1e2` en 100).
+- `POST /auth/login` tiene límite de 10 intentos por minuto y por IP (429); los e2e que agoten el límite deben usar su propia instancia de la app.
+- Auditorías y su resolución: `ia/auditorias/`.

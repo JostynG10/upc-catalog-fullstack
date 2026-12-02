@@ -139,3 +139,34 @@ Ordenados por severidad. No hay hallazgos **críticos** ni **altos**.
 7. Si queda tiempo: B-07 (spec del guard) y B-03 (throttler en el login) o su nota en "Supuestos y decisiones".
 
 Después de cada paso: `npm run build`, `npm test`, `npm run test:e2e`, y una entrada en `ia/bitacora.md` / `ia/decisiones.md` según AGENTS.md.
+
+## Resolución
+
+Triaje del candidato (prompt [`07-triaje-auditorias.md`](../prompts/07-triaje-auditorias.md)), aplicado el 2026-12-01 entre las 18:43 y las 19:15 (hora Colombia), un commit por hallazgo. Después de cada uno se ejecutaron lint, `tsc --noEmit`, build, tests unitarios y e2e. Estado final de `api/`: lint 0, **73/73** unitarios y **13/13** e2e.
+
+| ID | Estado | Commit | Nota |
+|---|---|---|---|
+| B-01 | aplicado | `17fba40` | La identidad de la recarga es `raw_productos.line_number`: si la línea ya se cargó, no se recrea el producto (se respetan los UPC editados y los productos borrados). e2e de doble carga con el UPC editado → siguen 108; se comprobó que **falla con el código anterior**. I9 actualizada. |
+| B-02 | aplicado | `efe064e` | Los 4xx de http-errors se respetan con un mensaje fijo: 200 KB → **413** (antes 500) y sin `ERROR` en el log. Tests del filtro: 413, 415 y 503 → 500. |
+| B-03 | aplicado | `e2bd26c` | `@nestjs/throttler` 6.8.0 **solo** en `POST /auth/login`: 10 intentos por minuto y por IP → 429 con `Retry-After` y el formato de error de la API. e2e en un archivo aparte (instancia propia) para no afectar a los demás e2e. |
+| B-04 | aplicado | `2ea43dc` | `@RawParam` + `ParseIdPipe` sobre el texto original: `1e2`, `0x10`, `1.0`, `%205` → 400. 14 casos unitarios + e2e. |
+| B-05 | aplicado | `34809ae` | `ProductsService.replace()`: en PUT, una `upcDescription` omitida queda en `null`; PATCH la conserva. 2 tests. |
+| B-06 | no aplicado | — | Mejora futura: revocación de tokens (`token_version` o rol leído de la BD). La administración de usuarios está fuera del alcance y añadiría una consulta por petición. |
+| B-07 | aplicado | `c4a9c7e` | Solo `jwt-auth.guard.spec.ts` (9 casos: válido, expirado, otro secreto, `alg: none`, sin header, Basic, Bearer vacío, no-JWT y `@Public`). El resto de B-07 (interceptor, `/health` 503 en tests, BD de test aparte) queda como mejora futura. |
+| B-08 | no aplicado | — | Mejora futura: usuario sin distinguir mayúsculas (`toLowerCase`/`citext`). Las credenciales del enunciado están en minúscula. |
+| B-09 | aplicado (solo documentación) | `25e9825` | Aclaración en el README: los conteos del resumen describen lo que el CSV aporta, no las inserciones de esa ejecución. |
+| B-10 | aplicado (mínimo) | `0aa4244` | Solo se desactiva `X-Powered-By`; `helmet` queda como mejora futura. |
+| B-11 | no aplicado | — | Mejora futura: Dockerfile multi-stage, `USER node` y seed solo en el primer arranque. El perfil `app` es opcional y funciona; con B-01 la recarga en cada arranque ya no duplica. |
+| B-12 | aplicado | `38d27a7` | `lint` solo verifica; `lint:fix` corrige. |
+| B-13 | aplicado | `b9e1c65` | `api/README.md` remite al README raíz. |
+| B-14 | aplicado | `74ae27a` | El id de `GET /products/:id/delete` se valida (400 si no es válido) antes de repetirlo en el 405. |
+| B-15 | no aplicado | — | Mejora futura: `PATCH {}` no debería tocar la auditoría. |
+| B-16 | no aplicado | — | Mejora futura: `BCRYPT_ROUNDS` en un único módulo (hoy hay dos constantes iguales). |
+| B-17 | no aplicado | — | Mejora futura: `@MaxLength(72)` en la contraseña (límite de bcrypt). |
+| B-18 | no aplicado | — | Mejora futura: `strict: true` en el tsconfig de la API; con poco margen para el riesgo a última hora. |
+| B-19 | no aplicado | — | Mejora futura y posible cambio en vivo: `GET /products?subCategoryCode=`. El criterio HU-01 #1 se refiere al modelo. |
+| B-20 | no aplicado | — | Mejora futura: hash del CSV o vaciar `raw_productos` antes de reinsertar si el archivo cambiara. El CSV oficial es fijo. |
+
+**Hallazgos adicionales durante la aplicación:**
+- `nest build` emite aunque haya errores de tipos (en B-04 un `string | string[]` de Express 5 pasó el build). Desde entonces cada paso se verificó también con `tsc --noEmit`.
+- El límite de B-03 cuenta todos los logins de la IP en el último minuto; la guía del README lo explica en el paso 19.

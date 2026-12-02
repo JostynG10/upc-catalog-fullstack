@@ -12,9 +12,10 @@
 1. **Análisis antes del código.** En una sesión aparte se leyó el PDF y se analizó el CSV fila por fila. Resultado: un documento de decisiones que fue la fuente de verdad de toda la implementación.
 2. **Plan por fases** ([`planes/01-plan-implementacion.md`](planes/01-plan-implementacion.md)), con checkboxes, hora objetivo y criterios de aceptación por HU. La IA lo propuso y el candidato lo aprobó antes de escribir código.
 3. **Implementación por fases** (F0 setup → F1 carga → F2 auth → F3 API → F4 front → F5 extras → F6 cierre) con commits pequeños en Conventional Commits en español. La IA hacía el commit; el candidato revisaba el resultado de cada fase, hacía push y daba paso a la siguiente.
-4. **Revisión humana y decisiones explícitas.** Cuando una decisión era del candidato (p. ej. NestJS 11 + Jest frente a NestJS 12 + Vitest), la IA preguntó con opciones y una recomendación. Todo lo propuesto, aceptado, modificado o descartado está en [`decisiones.md`](decisiones.md) (D1–D14 del análisis, I1–I30 de la implementación).
-5. **Verificación explícita:** nada se dio por terminado sin ejecutarlo. Hubo smoke tests con curl (30 casos), pruebas en Chrome con ambos roles, 45 tests unitarios y 8 e2e, una colección de Postman ejecutada contra la API, y una prueba final en limpio desde un `git clone` nuevo con la BD recreada. Los resultados están en [`bitacora.md`](bitacora.md).
-6. **Continuidad entre IAs:** `AGENTS.md` (y `CLAUDE.md` → `@AGENTS.md`), la bitácora con el "siguiente paso exacto" y el plan con checkboxes permiten que otra sesión u otra herramienta (Codex, Cursor, Copilot) retome el trabajo sin perder contexto.
+4. **Revisión humana y decisiones explícitas.** Cuando una decisión era del candidato (p. ej. NestJS 11 + Jest frente a NestJS 12 + Vitest), la IA preguntó con opciones y una recomendación. Todo lo propuesto, aceptado, modificado o descartado está en [`decisiones.md`](decisiones.md) (D1–D14 del análisis, I1–I33 de la implementación).
+5. **Verificación explícita:** nada se dio por terminado sin ejecutarlo. Hubo smoke tests con curl (30 casos), pruebas en Chrome con ambos roles, 73 tests unitarios y 13 e2e, una colección de Postman ejecutada contra la API, y una prueba final en limpio desde un `git clone` nuevo con la BD recreada. Los resultados están en [`bitacora.md`](bitacora.md).
+6. **Auditorías antes de entregar:** la IA auditó el backend y el front en sesiones de solo lectura ([`auditorias/`](auditorias/)); el candidato hizo el triaje (qué aplicar, en qué orden y qué dejar como mejora futura), añadió un hallazgo propio (UX-01) y la IA aplicó lo decidido con un commit por hallazgo. Cada reporte termina con una sección "Resolución".
+7. **Continuidad entre IAs:** `AGENTS.md` (y `CLAUDE.md` → `@AGENTS.md`), la bitácora con el "siguiente paso exacto" y el plan con checkboxes permiten que otra sesión u otra herramienta (Codex, Cursor, Copilot) retome el trabajo sin perder contexto.
 
 ## Qué se aceptó, modificó o descartó (resumen)
 
@@ -44,5 +45,8 @@
 | `prompts/02-implementacion.md` | Prompts de la sesión de implementación y extractos de las respuestas |
 | `prompts/03-gitguardian.md` | Documentación de las alertas de GitGuardian como falsos positivos |
 | `prompts/04-ajustes-cierre.md` | Ajustes de cierre tras la revisión externa (D5 → opción A, guía de pruebas, Postman, secreto, flags) |
+| `prompts/05-auditoria-backend.md` · `prompts/06-auditoria-frontend.md` | Prompts de las auditorías de solo lectura |
+| `prompts/07-triaje-auditorias.md` | Triaje del candidato y aplicación de los hallazgos |
+| `auditorias/backend.md` · `auditorias/frontend.md` | Reportes de auditoría con su sección "Resolución" |
 | `bitacora.md` | Registro cronológico: qué se hizo, cómo se verificó, problemas y siguiente paso |
 | `decisiones.md` | Propuestas de la IA y su resultado (aceptada, modificada o descartada) |

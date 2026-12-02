@@ -81,6 +81,7 @@ curl http://localhost:3000/products -H "Authorization: Bearer <accessToken>"
 | El token no expira | **Expira** a las 8 h (`JWT_EXPIRES_IN`); después la API responde 401 | Un token robado no debe valer para siempre (D4) |
 | La contraseña debe poder leerse desde la BD | **Hash bcrypt**: soporte la resetea, no la lee | Guardar contraseñas legibles es un fallo grave (D2) |
 | Los errores devuelven el mensaje técnico completo | **Mensaje claro + `errorId`**; el detalle técnico va solo al log de la API con ese `errorId` | No exponer el stack, el SQL ni el esquema (D9) |
+| (No lo menciona) Intentos de login ilimitados | **Máximo 10 intentos de login por minuto y por IP**; después, **429** con `Retry-After: 60` | Frena la fuerza bruta contra las contraseñas semilla, que son públicas (auditoría B-03) |
 
 ### Secuencia de prueba con curl
 
@@ -192,9 +193,30 @@ curl -s -i $API/products/24/delete -H "Authorization: Bearer $TOKEN"
 # 17. Salud de la API y de la BD (público)
 curl -s $API/health
 # → {"status":"ok","api":"up","database":"up","timestamp":"2026-12-01T22:53:05Z"}
+
+# 18. Cuerpo de más de 100 KB → 413 (error del cliente, no un 500)
+head -c 200000 /dev/zero | tr '\0' 'x' | sed 's/^/{"username":"/; s/$/","password":"x"}/' > /tmp/upc-big.json
+curl -s -X POST $API/auth/login -H "$J" --data-binary @/tmp/upc-big.json
+# → {"statusCode":413,"error":"Payload Too Large","message":"El cuerpo de la petición es demasiado grande",…}
+
+# 19. Límite de intentos de login: 10 por minuto y por IP → 429 (ejecútelo al final:
+#     bloquea los logins de su IP durante 60 s)
+for i in $(seq 1 11); do
+  curl -s -o /dev/null -w "%{http_code} " -X POST $API/auth/login -H "$J" \
+    -d '{"username":"admin@prueba.local","password":"incorrecta"}'
+done; echo
+# → 401 401 401 401 401 401 401 401 429 429 429
+#   (el límite cuenta TODOS los logins de la IP en el último minuto: aquí incluye los de los pasos 1 y 12)
+curl -s -i -X POST $API/auth/login -H "$J" -d '{"username":"admin@prueba.local","password":"Admin123!"}'
+# → HTTP/1.1 429 Too Many Requests
+#   Retry-After: 60
+#   {"statusCode":429,"error":"Too Many Requests",
+#    "message":"Demasiados intentos de inicio de sesión. Espere un minuto e intente de nuevo",…}
 ```
 
 > En el paso 15 la respuesta no repite la query string (`"path":"/auth/login"`): la API nunca devuelve ni registra en sus logs valores enviados en la URL.
+>
+> **Límite de login:** la guía (2 logins sin el paso 19) y la colección de Postman (2 logins) quedan por debajo del límite. Si encadena varias ejecuciones y recibe un 429, espere un minuto.
 
 ### Colección de Postman
 
@@ -269,7 +291,7 @@ Todas las rutas, salvo login, `/health` y `/load`, requieren `Authorization: Bea
 
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
-| POST | `/auth/login` | público | **Única** forma de login: body `{ username, password }` → `{ accessToken }` |
+| POST | `/auth/login` | público | **Única** forma de login: body `{ username, password }` → `{ accessToken }`. Máximo 10 intentos por minuto y por IP (429) |
 | GET | `/auth/login` | — | **405** (`Allow: POST`): credenciales en la URL no permitidas; usar `POST /auth/login` |
 | GET | `/auth/me` | autenticado | Datos del token |
 | GET | `/products` | admin, manager | Lista todos los productos |
@@ -295,7 +317,7 @@ Todas las rutas, salvo login, `/health` y `/load`, requieren `Authorization: Bea
 }
 ```
 
-**Códigos de respuesta:** 400 validación (indica el campo) · 401 sin token o token inválido/expirado · 403 el rol no tiene permiso · 404 no existe · 405 método no permitido · 409 UPC duplicado · 500 error inesperado.
+**Códigos de respuesta:** 400 validación (indica el campo) · 401 sin token o token inválido/expirado · 403 el rol no tiene permiso · 404 no existe · 405 método no permitido · 409 UPC duplicado · 413 cuerpo de la petición demasiado grande (más de 100 KB) · 429 demasiados intentos de login (10 por minuto y por IP, con `Retry-After`) · 500 error inesperado.
 
 **Formato de error** (todas las respuestas de error):
 
@@ -328,6 +350,10 @@ El detalle técnico (stack, SQL) **nunca** se envía al cliente: se registra en 
 - **Formulario:** validación de los campos obligatorios y del UPC de 12 dígitos, y errores de la API junto a cada campo. **Select dependiente** categoría → subcategoría: al cambiar la categoría se recargan las subcategorías y se limpia la selección. Aviso rápido de UPC duplicado; la garantía es el 409 de la API.
 - **Eliminar** pide confirmación en un diálogo y, al confirmar, el producto desaparece del listado.
 - La auditoría (fechas y usuarios) se muestra en **solo lectura**: la asigna el servidor.
+- **Listado:** el header de la app, la búsqueda y el encabezado de la tabla quedan fijos; solo se desplazan las filas (con scroll horizontal en pantallas angostas).
+- **Sesión:** un token caducado o mal formado se borra y el login avisa "Tu sesión expiró". Si al eliminar el producto ya no existía, la fila se quita igual.
+- **Accesibilidad:** el diálogo usa `<dialog>` nativo (foco atrapado y devuelto al cerrar); los errores de cada campo se enlazan con `aria-describedby` y, al enviar con errores, el foco va al primer campo inválido.
+- **Cabeceras de seguridad** (`next.config.ts`): `Content-Security-Policy` (`frame-ancestors 'none'`, `connect-src` limitado al front y a la API, `object-src 'none'`, `base-uri 'self'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` y sin `X-Powered-By`.
 
 ---
 
@@ -335,11 +361,11 @@ El detalle técnico (stack, SQL) **nunca** se envía al cliente: se registra en 
 
 ```bash
 cd api
-npm test            # 45 pruebas unitarias (Jest), sin necesidad de BD
-npm run test:e2e    # 8 pruebas e2e (supertest) contra la BD real: requiere BD, migraciones y seed
+npm test            # 73 pruebas unitarias (Jest), sin necesidad de BD
+npm run test:e2e    # 13 pruebas e2e (supertest) contra la BD real: requiere BD, migraciones y seed
 ```
 
-Cubren las reglas de la carga contra el CSV real, los campos obligatorios, el UPC único (409), la subcategoría de otra categoría (400), la auditoría del servidor, el login (mensaje único, HS256, expiración, otro secreto, `GET /auth/login` → 405), el token solo en el body (401), el filtro de errores (sin query string ni detalle técnico) y los permisos por rol (403 del manager).
+Cubren las reglas de la carga contra el CSV real, los campos obligatorios, el UPC único (409), la subcategoría de otra categoría (400), la auditoría del servidor, el login (mensaje único, HS256, expiración, otro secreto, `GET /auth/login` → 405), el token solo en el body (401), el filtro de errores (sin query string ni detalle técnico; 413 en lugar de 500), el `JwtAuthGuard` (expirado, otro secreto, `alg: none`, Bearer mal formado, `@Public`), los ids ambiguos (`1e2`, `0x10` → 400), la recarga que no duplica un UPC editado, el límite de login (429) y los permisos por rol (403 del manager).
 
 ---
 
@@ -383,6 +409,9 @@ Las historias de usuario las redactó un PO no técnico y varias piden práctica
 - Fechas siempre en `YYYY-MM-DDTHH:mm:ssZ` (UTC, sin milisegundos), al recibir y al devolver.
 - PUT exige todos los campos y PATCH es parcial; ambos validan que la subcategoría pertenezca a la categoría.
 - Versiones fijadas a propósito (NestJS 11, Prisma 6, `@nestjs/config` 4): las más recientes cambiaban a ESM y Vitest o exigían driver adapters. Ver [`ia/decisiones.md`](ia/decisiones.md) (I2, I3, I7).
+- **Límite de intentos de login:** 10 por minuto y por IP (429). Solo en `POST /auth/login`; el resto de la API no tiene límite. El contador está en memoria (con varias instancias haría falta un almacén compartido, p. ej. Redis).
+- **Cabeceras de seguridad en el front:** CSP sin restringir `script-src` (exigiría nonces con `proxy.ts`; sería el siguiente paso). `connect-src` también bloquea, solo en `next dev`, extensiones del editor que envían datos a otros puertos de localhost (p. ej. Console Ninja); no afecta a la app ni a la recarga en caliente.
+- **Auditorías:** el backend y el front se auditaron antes de la entrega ([`ia/auditorias/`](ia/auditorias/)); lo que se aplicó y lo que quedó como mejora futura está en la sección "Resolución" de cada reporte.
 - Las credenciales del seed y el `.env` son de prueba y se versionan a propósito (las alertas de escáneres de secretos como GitGuardian son falsos positivos, ver I23); en producción irían en un gestor de secretos.
 
 ---

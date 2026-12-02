@@ -127,6 +127,13 @@
 - [x] Quitar `cacheComponents` y `partialPrefetching` (I29)
 - [x] Corrección: el filtro de errores no devuelve la query string (I30)
 
+## Triaje de las auditorías (ver `ia/prompts/07-triaje-auditorias.md`)
+
+- [x] Prioridad 1: B-01, B-02, B-04, B-05, F-03, F-04
+- [x] Prioridad 2: B-10, B-12, B-13, B-14, B-09, F-05, F-08, F-14, UX-01
+- [x] Prioridad 3: B-07, B-03, F-01, F-07, F-02 (terminada a las 19:15, antes del corte de las 21:30)
+- [x] Sección "Resolución" en los reportes, I31–I33 y README
+
 ## Plan de recorte (si hay atraso)
 
 1. Quitar el servicio `api` de compose (dejar `/health` sin healthcheck en compose)

@@ -158,3 +158,21 @@ Horas en hora Colombia (UTC-5). Entrada más reciente al final.
 - **Estado final:** API con lint 0, build OK, 45/45 unitarios y 8/8 e2e; web con lint 0 y build OK. Las referencias al GET deprecated que quedan son intencionadas (historial con su nota "Actualizado" y la explicación del cambio).
 - **Commits:** `feat(auth)!: login solo por POST…`, `chore(env): JWT_SECRET aleatorio de 64 bytes`, `chore(web): quitar cacheComponents y partialPrefetching…`, `fix(api): no devolver ni registrar la query string…`, `docs: guía de pruebas…`, `docs: colección de Postman…`, `docs(ia): registrar el cambio de D5 y la decisión sobre D7`
 - **Siguiente paso exacto:** push del candidato. GitGuardian puede alertar por el nuevo `JWT_SECRET` (alta entropía) → mismo criterio de I23. Después, enviar el enlace del repositorio antes de las 22:00 SV / 23:00 COL.
+
+## 2026-12-01 18:43–19:15 · Triaje y aplicación de las auditorías
+- **Hecho:**
+  - Commit de los reportes y sus prompts.
+  - 21 hallazgos + UX-01 aplicados, uno por commit, en el orden del triaje: B-01, B-02, B-04, B-05, F-03, F-04 → B-10, B-12, B-13, B-14, B-09, F-05, F-08, F-14, UX-01 → B-07, B-03, F-01, F-07, F-02.
+  - Sección "Resolución" en cada reporte, I31–I33 en `decisiones.md`, README (413/429, guía pasos 18–19, límite de login, cabeceras, front, pruebas) y prompt textual `07-triaje-auditorias.md`.
+- **Verificación final:**
+  - API: lint 0, `tsc` OK, build OK, **73/73** unitarios, **13/13** e2e; seed → 5/17/108/11/1/120.
+  - Web: lint 0, `tsc` OK, build OK.
+  - Guía del README (19 pasos) ejecutada de nuevo con salidas reales; colección de Postman 21/21.
+- **Problemas:**
+  - `nest build` no falla con errores de tipos → `tsc --noEmit` en cada paso.
+  - Las capturas de Chrome no funcionaban (ventana en segundo plano) → verificación por DOM, `elementFromPoint` y un iframe de 390 px. Al final volvieron a funcionar y se usaron en F-02.
+  - Un cálculo de contraste incorrecto (`lab()` leído como RGB) se repitió bien.
+  - Los heredocs de bash con comillas fallaban → scripts escritos con Write.
+- **Pendiente de decisión del candidato:** I33 (mantener `connect-src` aunque bloquee Console Ninja en `next dev`).
+- **Commits:** `1cad230` (reportes), `17fba40` B-01, `efe064e` B-02, `2ea43dc` B-04, `34809ae` B-05, `5792cd0` F-03, `cd3d48c` F-04, `0aa4244` B-10, `38d27a7` B-12, `b9e1c65` B-13, `74ae27a` B-14, `25e9825` B-09, `280d5e4` F-05, `3d77e18` F-08, `9eb006d` F-14, `7973f37` UX-01, `c4a9c7e` B-07, `e2bd26c` B-03, `121c5de` F-01, `5b8408c` F-07, `30a9d91` F-02 y `docs(ia): resolución del triaje de las auditorías`.
+- **Siguiente paso exacto:** el candidato hace push y decide sobre I33. Congelamiento del código a las 22:30 COL; envío del enlace antes de las 22:00 SV / 23:00 COL.

@@ -128,3 +128,27 @@ Ordenados por severidad. No hay hallazgos **críticos** ni **altos**.
 6. Si queda tiempo: F-06 (timeout en `apiRequest`) o F-10 (`useProduct`).
 
 Después de cada paso: `npm run lint` y `npm run build` en `web/`, una prueba rápida en el navegador con los dos roles y una entrada en `ia/bitacora.md` / `ia/decisiones.md` según AGENTS.md.
+
+## Resolución
+
+Triaje del candidato (prompt [`07-triaje-auditorias.md`](../prompts/07-triaje-auditorias.md)), aplicado el 2026-12-01 entre las 18:43 y las 19:15 (hora Colombia), un commit por hallazgo. Después de cada uno se ejecutaron lint, `tsc --noEmit` y build, y se verificó en Chrome (midiendo el DOM; las capturas solo volvieron a funcionar al final). Estado final de `web/`: lint 0, tipos y build limpios.
+
+| ID | Estado | Commit | Nota |
+|---|---|---|---|
+| F-01 | aplicado | `121c5de` | `poweredByHeader: false`, CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `connect-src 'self' <API>`), `X-Frame-Options`, `nosniff` y `Referrer-Policy`. Verificado con `curl -I` en `next start` y `next dev`; la recarga en caliente funciona; un fetch a otro dominio y la app en un iframe quedan bloqueados. Efecto colateral solo en desarrollo: `connect-src` bloquea el websocket de la extensión Console Ninja de VS Code (no afecta a la app ni al HMR); se mantuvo y se documentó. |
+| F-02 | aplicado | `30a9d91` | `<dialog>` nativo con `showModal()`: foco atrapado (4 × Tab sin salir), Escape (`cancel`, ignorado si `busy`), foco devuelto al botón de origen. Se ve igual: mismas medidas y colores, captura comparada con la referencia. Tras eliminar, el foco queda en `body` porque la fila de origen desaparece. |
+| F-03 | aplicado | `5792cd0` | Token caducado o mal formado → se borra y `/login?reason=expired` con el aviso. Verificado en los dos casos. |
+| F-04 | aplicado | `cd3d48c` | Un 404 al eliminar quita la fila y avisa "ya había sido eliminado". Verificado con un producto borrado por la API tras cargar el listado. |
+| F-05 | aplicado | `280d5e4` | Cabecera del listado con wrap e input `w-full sm:w-72`: sin desborde a 390 px. |
+| F-06 | no aplicado | — | Mejora futura: timeout/`AbortSignal` en `apiRequest`. Toca el cliente que usan todas las pantallas. |
+| F-07 | aplicado | `5b8408c` | `FormField` con `useId`, `htmlFor`, `aria-describedby`, `aria-required` y `aria-invalid`; el error queda fuera del label; foco en el primer campo inválido (también con los errores de la API); leyenda "* Campo obligatorio". |
+| F-08 | aplicado | `3d77e18` | `aria-label` con el UPC en Ver/Editar/Eliminar (108 nombres distintos). |
+| F-09 | no aplicado | — | Mejora futura: textos del front con la etiqueta visible y tuteo uniforme. La coherencia con los mensajes de la API es defendible. |
+| F-10 | no aplicado | — | Mejora futura: `lib/use-product.ts` para quitar la duplicación entre el detalle y el editor. Refactor sin cambio funcional. |
+| F-11 | no aplicado | — | Mejora futura: limpiar `catalogError`, alertas que se puedan cerrar y "Reintentar" en el detalle. |
+| F-12 | no aplicado | — | Mejora futura: cargar solo `NEXT_PUBLIC_API_URL` en el front y resolver la ruta del `.env` respecto al archivo. Comprobado que el secreto no llega al bundle. |
+| F-13 | no aplicado | — | Mejora futura: `metadata` (título) por pantalla. |
+| F-14 | aplicado | `9eb006d` | "Sin descripción" con `text-slate-500`: contraste 4,76:1 (antes 2,56:1), medido en Chrome. |
+| F-15 | no aplicado | — | Mejora futura: cerrar la sesión al llegar el `exp` con la pantalla abierta (o refresh tokens). |
+| F-16 | no aplicado | — | Mejora futura: fijar `@next/env` a la misma versión exacta que `next`; el lockfile ya lo garantiza. |
+| UX-01 | aplicado (hallazgo del candidato) | `7973f37` | Solo se desplazan las filas: el header, la búsqueda y el `<thead>` sticky quedan fijos. Verificado con admin y manager, en escritorio y a 390 px; sin doble scroll; los formularios se desplazan completos dentro de `<main>`. |
