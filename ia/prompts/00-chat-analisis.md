@@ -1,7 +1,7 @@
 # 00 — Chat de análisis previo (claude.ai)
 
 - **Herramienta:** Claude (modelo Claude Opus 5.5) en claude.ai, con acceso de lectura a la carpeta del paquete de la prueba.
-- **Fecha:** 2026-12-01, de 11:19 a 11:50 hora Colombia (análisis); la misma sesión se usó después, hasta las 16:30, para consultas puntuales y revisiones del repo de solo lectura.
+- **Fecha:** 2026-12-01, de 11:19 a 11:50 hora Colombia (análisis); la misma sesión se usó después, hasta las 20:30, para consultas puntuales, revisiones del repo de solo lectura y la decisión sobre el almacenamiento del token.
 - **Objetivo:** analizar el enunciado y los datos **antes** de escribir código, detectar las trampas y preparar el arranque de la sesión de implementación.
 - **Resultado:** `ia/planes/00-analisis-inicial.md` y el prompt de arranque `ia/prompts/01-arranque.md`.
 
@@ -195,6 +195,52 @@ Mejoras señaladas:
 3. Preparar el argumento de D8 (semántica HTTP: un GET debe ser seguro e idempotente, RFC 9110).
 4. `JWT_SECRET` por defecto y flags experimentales en `next.config.ts`.
 5. Estudiar el código y practicar cambios en vivo sin IA antes de la defensa.
+
+---
+
+## Prompt 11 — Preocupación por el token en localStorage
+
+> Me preocupa el tema del token en localStorage
+
+**IA (extracto):** explicó el riesgo real. Solo es un problema con un XSS, y hoy está acotado: React sin HTML crudo, una CSP con `connect-src` que impide enviar datos a dominios ajenos y un token que expira. El argumento clave: **una cookie httpOnly no evita que un XSS actúe en nombre del usuario**; solo evita que lea el token. Planteó dos opciones:
+- **A) Mantenerlo** como riesgo aceptado, mitigado y documentado.
+- **B) Modelo híbrido con cookie httpOnly + `SameSite=Strict`:** la API sigue aceptando Bearer para Postman y los tests. Costaba entre 1 y 1,5 horas, tocaba el núcleo de la autenticación y contradecía HU-03 #4. Se haría en una rama y solo se integraría si estaba todo verde a las 21:30.
+
+---
+
+## Prompt 12 — Aclaración sobre la opción B
+
+> y con el prompt de la opcion B seria un token por cookies HTTPOnly? o entendí mal?
+
+**IA (extracto):** confirmó que, para el front, el token viajaría solo en la cookie httpOnly (localStorage vacío y token invisible para JavaScript). El "híbrido" se refiere a que la API seguiría aceptando Bearer. Aclaró un matiz: el login seguiría devolviendo `{ accessToken }` en el body, así que el front lo recibiría aunque no lo guardara. Existe una variante para evitarlo, que no recomendó para el plazo.
+
+---
+
+## Prompt 13 — Por qué la opción A
+
+> Y porque aceptamos la opcion A? (dejarlo en el localStorage?)
+
+**IA (extracto):**
+1. No es un fallo objetivo como las demás trampas, sino un compromiso conocido de la industria.
+2. Es un criterio de aceptación explícito (HU-03 #4).
+3. La cookie no resuelve la causa de fondo, que es el XSS.
+4. La cookie trae sus propios problemas: con el front y la API en dominios distintos exige `SameSite=None` y protección CSRF.
+5. A tres horas del cierre, tocar la autenticación en las dos capas era un riesgo.
+
+Reconoció que, desde el punto de vista estricto de la seguridad, **la cookie httpOnly es mejor** (OWASP) y que con más tiempo se haría.
+
+---
+
+## Prompt 14 — Decisión final sobre el token y su documentación
+
+> Listo, dejemos la opcion A. Los riesgos y lo que ariamos en produccion esta documentado?
+
+**Decisión del candidato:** **opción A**, con el riesgo documentado.
+
+**IA (extracto):** revisó el repo. D13 estaba desactualizado (no mencionaba la CSP ni la evaluación de la cookie) y no había una sección consolidada de producción. Propuso, solo como documentación:
+- Actualizar D13.
+- Registrar la opción de la cookie como **evaluada y descartada**, con los motivos del candidato (I34).
+- Añadir al README la sección "Limitaciones conocidas y qué se haría en producción".
 
 ---
 
