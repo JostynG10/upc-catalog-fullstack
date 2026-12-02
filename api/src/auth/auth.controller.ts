@@ -8,7 +8,9 @@ import {
   HttpStatus,
   Post,
   Res,
+  UseGuards,
 } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import type { LoginResponse } from './auth.service';
@@ -24,8 +26,12 @@ export const LOGIN_VIA_GET_MESSAGE =
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  /** Única forma de autenticarse: credenciales en el body JSON (D5, opción A). */
+  /**
+   * Única forma de autenticarse: credenciales en el body JSON (D5, opción A).
+   * B-03: máximo 10 intentos por minuto y por IP → 429 (fuerza bruta / credential stuffing).
+   */
   @Public()
+  @UseGuards(ThrottlerGuard)
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
